@@ -14,7 +14,7 @@
     "tabHover": "#FFFFFF1A",
     "tabPressed": "#FFFFFF30",
     "tabSelected": "#FFFFFF3D",
-    "tabSelectedBorder": "#FFFFFF00",
+    "tabSelectedBorder": ["#FFFFFF00", "#FFFFFF00"],
     "pinnedResting": "#FFFFFF1A",
     "pinnedRestingStroke": "#FFFFFF00"
   },
