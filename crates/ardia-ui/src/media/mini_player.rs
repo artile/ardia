@@ -1023,7 +1023,7 @@ mod tests {
         struct Marker;
         let pane_entity = cx.new(|_| Marker);
         let key = "sidebar-player:w-test:default:left";
-        let docked = crate::window::panes::in_pane_for_test(pane_entity.entity_id(), || {
+        let docked = crate::window::panes::drawing_in(pane_entity.entity_id(), || {
             crate::window::panes::redraw_here()
         });
         let floating = crate::window::panes::redraw_here();

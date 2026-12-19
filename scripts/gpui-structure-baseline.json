@@ -235,7 +235,7 @@
     "crates/ardia-ui/src/site/parts.rs": 1081,
     "crates/ardia-ui/src/site/prompts.rs": 1095,
     "crates/ardia-ui/src/theme_editor.rs": 899,
-    "crates/ardia-ui/src/window/browser_window.rs": 6642,
+    "crates/ardia-ui/src/window/browser_window.rs": 6623,
     "crates/ardia-ui/src/window/caption_buttons.rs": 1324,
     "crates/ardia-ui/src/window/commands.rs": 1736,
     "crates/ardia-ui/src/window/layout.rs": 686,

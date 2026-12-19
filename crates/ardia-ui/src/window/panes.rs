@@ -366,7 +366,7 @@ impl<S: PaneSpec> Render for Pane<S> {
     }
 }
 
-fn drawing_in<R>(pane: EntityId, f: impl FnOnce() -> R) -> R {
+pub(crate) fn drawing_in<R>(pane: EntityId, f: impl FnOnce() -> R) -> R {
     let previous = DRAWING_PANE.with(|drawing| drawing.replace(Some(pane)));
     let result = f();
     DRAWING_PANE.with(|drawing| drawing.set(previous));
@@ -427,6 +427,7 @@ impl Element for PaneScope {
 pub struct PaneSlot<S: PaneSpec> {
     parts: Rc<PaneParts>,
     entity: Entity<Pane<S>>,
+    placement: Entity<()>,
     notified: bool,
     command: Option<(Weak<BrowserState>, Weak<BrowserState>)>,
     live: bool,
@@ -450,6 +451,7 @@ impl<S: PaneSpec> PaneSlot<S> {
         PaneSlot {
             parts,
             entity,
+            placement: cx.new(|_| ()),
             notified: false,
             command: None,
             live: false,
@@ -475,13 +477,13 @@ impl<S: PaneSpec> PaneSlot<S> {
 
     pub fn redraw_keeping_parts(&mut self, cx: &mut App) {
         self.notified = true;
+        self.placement.update(cx, |_, cx| cx.notify());
         cx.notify(self.entity.entity_id());
     }
 
     pub fn invalidate(&mut self, cx: &mut App) {
-        self.notified = true;
         self.parts.invalidate(cx);
-        cx.notify(self.entity.entity_id());
+        self.redraw_keeping_parts(cx);
     }
 
     pub fn place(&mut self, source: &Chrome, spec: &S, cx: &mut App) -> AnyElement {
@@ -489,6 +491,7 @@ impl<S: PaneSpec> PaneSlot<S> {
     }
 
     fn place_inner(&mut self, source: &Chrome, spec: &S, keep: Keep, cx: &mut App) -> AnyElement {
+        self.placement.read(cx);
         let changed = self.entity.update(cx, |pane, _| {
             pane.accept(source, spec, keep, self.command.take())
         });
@@ -559,14 +562,6 @@ pub struct Redraw {
     pane: Option<EntityId>,
     part: Option<EntityId>,
     keeps_parts: bool,
-}
-
-#[cfg(test)]
-pub(crate) fn in_pane_for_test<R>(pane: EntityId, f: impl FnOnce() -> R) -> R {
-    let prev = DRAWING_PANE.with(|cell| cell.replace(Some(pane)));
-    let out = f();
-    DRAWING_PANE.with(|cell| cell.set(prev));
-    out
 }
 
 pub fn redraw_here() -> Redraw {
