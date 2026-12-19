@@ -406,7 +406,7 @@ fn title_element_with(c: &Chrome, tab: &Tab, active: bool, title: SharedString) 
                     - sidebar::ROW_TRAILING
                     - row_look::icon_size(c)
                     - title_gap())
-                    .max(0.0),
+                .max(0.0),
             },
         );
     }
@@ -2248,7 +2248,11 @@ pub fn new_tab_row(c: &Chrome, at_list_end: bool) -> AnyElement {
     let (new_tab_fade, new_tab_fading) = row_look::hover_fade(&hover_key, "new-tab-row");
     let row_hovered = row_look::is_hovered(&hover_key, "new-tab-row");
     let size = row_look::icon_size(c);
-    let plus = if quiet { c.points(10.) } else { c.points(13.) };
+    let plus = c.points(match (quiet, ardia_theme::theme_look::arc_style()) {
+        (true, _) => 10.,
+        (false, true) => 16.5,
+        (false, false) => 13.,
+    });
     div()
         .id("new-tab-wrap")
         .flex_none()

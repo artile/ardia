@@ -88,6 +88,7 @@ pub const TILES_TO_LIST: f32 = 6.0;
 pub const DOCKED_TILES_GAP: f32 = 6.0;
 pub const ARC_TILES_TO_LIST: f32 = 9.0;
 pub const ARC_LOAD_LINE: f32 = 2.0;
+pub const ARC_FIELD_TEXT: f32 = 12.0;
 
 pub fn tiles_to_list() -> f32 {
     if ardia_theme::theme_look::arc_style() {
@@ -668,15 +669,26 @@ fn field_load(c: &Chrome, tab: &ardia_state::tabs::Tab) -> AnyElement {
         .w(px(width))
         .h(px(shown))
         .when(shown < height, |this| this.overflow_hidden())
-        .child(div().absolute().left_0().bottom_0().w(px(width)).h(px(height)).child(crate::content::load_fill::FieldLoadFill {
-            id: ElementId::Name(SharedString::from(format!("sidebar-field-load:{}", tab.id))),
-            loading: tab.live.loading,
-            progress: tab.live.progress,
-            width,
-            height,
-            color: crate::content::toolbar::field_load_color(c),
-            radius: row_look::chrome_radius(),
-        }))
+        .child(
+            div()
+                .absolute()
+                .left_0()
+                .bottom_0()
+                .w(px(width))
+                .h(px(height))
+                .child(crate::content::load_fill::FieldLoadFill {
+                    id: ElementId::Name(SharedString::from(format!(
+                        "sidebar-field-load:{}",
+                        tab.id
+                    ))),
+                    loading: tab.live.loading,
+                    progress: tab.live.progress,
+                    width,
+                    height,
+                    color: crate::content::toolbar::field_load_color(c),
+                    radius: row_look::chrome_radius(),
+                }),
+        )
         .into_any_element()
 }
 
@@ -741,6 +753,7 @@ fn field_page(c: &Chrome, show_incognito: bool) -> Vec<AnyElement> {
         c.state.settings.show_full_url,
     );
     let site = Msg::TogglePopover(ardia_state::windows::Popover::SiteControls);
+    let arc = ardia_theme::theme_look::arc_style();
     let mut out = Vec::new();
     if shown.leading {
         out.push(
@@ -772,6 +785,8 @@ fn field_page(c: &Chrome, show_incognito: bool) -> Vec<AnyElement> {
             .min_w_0()
             .pl(px(if shown.leading || show_incognito {
                 FIELD_TEXT_GAP
+            } else if arc {
+                ARC_FIELD_TEXT
             } else {
                 FIELD_TEXT_ALONE
             }))
@@ -786,8 +801,12 @@ fn field_page(c: &Chrome, show_incognito: bool) -> Vec<AnyElement> {
                     .min_w_0()
                     .truncate()
                     .text_size(px(crate::primitives::tokens::type_size::body()))
-                    .font_weight(gpui::FontWeight::MEDIUM)
-                    .text_color(p.text)
+                    .font_weight(if arc {
+                        gpui::FontWeight::NORMAL
+                    } else {
+                        gpui::FontWeight::MEDIUM
+                    })
+                    .text_color(if arc { p.text_secondary } else { p.text })
                     .child(SharedString::from(host)),
             )
             .child(
@@ -2128,11 +2147,7 @@ pub fn sidebar_body(c: &Chrome) -> AnyElement {
         let position = pager.sync(&c.window.profile_id, index, now);
         (position, pager.animating())
     });
-    let field = if arc {
-        field_row() + field_gap()
-    } else {
-        0.0
-    };
+    let field = if arc { field_row() + field_gap() } else { 0.0 };
     let page_height = (c.layout.height - c.layout.header - field - footer_height(c)).max(0.0);
     let frames = Frames::for_motion(pager_moving, footer_moving(&window_key, now));
     let swipe: SwipeHandler = std::rc::Rc::new(swipe_handler(c, c.layout.sidebar_width));

@@ -71,7 +71,18 @@ fn divider_button(
         .tooltip(tooltip(label.into(), c.p))
         .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
         .on_click(c.emit.click(msg))
-        .child(hover_glyph(glyph, 9., glyph_frame, ink.rest, ink.hover, id))
+        .child(hover_glyph(
+            glyph,
+            if ardia_theme::theme_look::arc_style() {
+                11.
+            } else {
+                9.
+            },
+            glyph_frame,
+            ink.rest,
+            ink.hover,
+            id,
+        ))
         .child(title)
         .into_any_element()
 }
@@ -319,19 +330,13 @@ pub fn clear_divider(c: &Chrome, profile: &ardia_state::ProfileId, clearable: us
                     .child(fold_button(c, collapsed)),
             )
         })
-        .child(
-            div()
-                .flex_1()
-                .h(px(1.))
-                .overflow_hidden()
-                .map(|line| {
-                    if arc {
-                        line.bg(c.p.divider)
-                    } else {
-                        line.child(dashes(c.p.divider))
-                    }
-                }),
-        )
+        .child(div().flex_1().h(px(1.)).overflow_hidden().map(|line| {
+            if arc {
+                line.bg(c.p.divider)
+            } else {
+                line.child(dashes(c.p.divider))
+            }
+        }))
         .when(tidy || clear, |this| {
             this.child(
                 reveal_when(div().flex_none(), hovered || arc)

@@ -6,7 +6,7 @@
     "pinnedHeight": 47,
     "pinnedGap": 8,
     "sidebarWidth": 252,
-    "radius": { "row": 17, "pinned": 17 }
+    "radius": { "row": 12, "pinned": 12 }
   },
   "layout": { "style": "arc", "newTab": "top" },
   "dark": {

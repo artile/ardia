@@ -12,7 +12,8 @@ use crate::window::chrome::Chrome;
 
 pub const GROUP: &str = "space-header";
 pub const NAME_SIZE: f32 = 13.0;
-pub const CHEVRON: f32 = 11.0;
+pub const CHEVRON: f32 = 16.0;
+pub const CHEVRON_INK: f32 = 0.6;
 pub const QUIET: f32 = 0.45;
 
 pub fn shown(c: &Chrome) -> bool {
@@ -41,7 +42,7 @@ pub fn space_header(c: &Chrome, profile: &ProfileId) -> AnyElement {
         Icon::ChevronDown
     };
     let side = row_look::icon_size(c);
-    let rest = p.text_tab.opacity(QUIET);
+    let rest = p.text.opacity(QUIET);
     let emit = c.emit.clone();
     let target = profile.clone();
     div()
@@ -82,7 +83,7 @@ pub fn space_header(c: &Chrome, profile: &ProfileId) -> AnyElement {
                 .flex()
                 .items_center()
                 .justify_center()
-                .child(icon(glyph, c.points(CHEVRON), rest)),
+                .child(icon(glyph, c.points(CHEVRON), p.text.opacity(CHEVRON_INK))),
         )
         .child(
             div()

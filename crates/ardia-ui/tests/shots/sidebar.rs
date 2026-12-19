@@ -451,6 +451,7 @@ pub(super) fn shoot_the_arc_style_sidebar() {
                     .set("addressBar", "sidebar")
                     .set("newTabButtonPosition", "top")
                     .set("balancedTopApps", true)
+                    .set("showTabMenuButton", false)
                     .set("sidebarWidth", 252.0),
                 from_sync: false,
             });
@@ -471,12 +472,12 @@ pub(super) fn shoot_the_arc_style_sidebar() {
                 .window(window.as_str())
                 .map(|w| w.profile_id.clone())
                 .expect("the window's profile");
+            let folded = profile.clone();
             host.dispatch(Action::UpdateProfile {
                 profile,
                 patch: ardia_state::ProfilePatch {
                     name: Some("Стратег".into()),
                     theme: Some(Some(theme)),
-                    pinned_collapsed: Some(collapsed),
                     ..Default::default()
                 },
             });
@@ -486,12 +487,19 @@ pub(super) fn shoot_the_arc_style_sidebar() {
                     pin: Some(if n < 8 {
                         ardia_state::model::TabPin::TILE
                     } else {
-                        ardia_state::model::TabPin::ROW
+                        ardia_state::model::TabPin::Row
                     }),
                 });
             }
             host.dispatch(Action::ActivateTab {
                 tab: tabs[2].clone(),
+            });
+            host.dispatch(Action::UpdateProfile {
+                profile: folded,
+                patch: ardia_state::ProfilePatch {
+                    pinned_collapsed: Some(collapsed),
+                    ..Default::default()
+                },
             });
         });
         let name = if collapsed {

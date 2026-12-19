@@ -27,8 +27,8 @@ use crate::primitives::theme_bridge::hsla;
 use crate::scale::px;
 use crate::sidebar::group_list::motion::group_ui;
 use crate::sidebar::group_list::{
-    FoldMember, GROUP_INNER_RADIUS, GroupBlock, TITLE_TRAILING, folder_or_icon,
-    group_surface, group_title_color,
+    FoldMember, GROUP_INNER_RADIUS, GroupBlock, TITLE_TRAILING, folder_or_icon, group_surface,
+    group_title_color,
 };
 use crate::sidebar::motion_clock;
 use crate::sidebar::row_look;

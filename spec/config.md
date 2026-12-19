@@ -300,6 +300,7 @@ Sizes and corner radii, in points.
 | `rowHeight` | 24–56 | 34 | every sidebar row: tabs, folders, groups, live folders, New Tab, the sidebar address field. Drag targeting, list motion and scrolling to a tab follow it |
 | `rowGap` | 0–12 | 3 | the space between sidebar rows, with the same followers |
 | `pinnedHeight` | 28–72 | 41 | pinned tiles in the sidebar's top apps grid, and the grid's drop slots |
+| `pinnedGap` | 0–16 | 6 | the space between pinned tiles |
 | `sidebarWidth` | 160–400 | none: the width is yours | the sidebar takes this width when you switch to the theme or change the value, and a double-click on the sidebar edge returns to it |
 | `radius.row` | 0–24 | 10 | sidebar rows, the sidebar address field, top-strip tabs |
 | `radius.pinned` | 0–24 | 10 | pinned tiles |
@@ -315,6 +316,7 @@ Sizes and corner radii, in points.
 | --- | --- | --- | --- |
 | `hide` | a list of parts (below) | `[]` | hides those parts of the sidebar |
 | `addressField` | `"top"` or `"bottom"` | `"top"` | where the sidebar address field sits, when the address bar is in the sidebar. At the bottom (or hidden), ⌘L and a click on the field open the command bar centred |
+| `style` | `"ardia"` or `"arc"` | `"ardia"` | `"arc"` draws the sidebar as Arc does: the space's name above its pinned tabs, Clear always shown, a solid divider, larger row text and a thin loading line |
 | `newTab` | `"top"` or `"bottom"` | none: Settings › Tabs decides | the New Tab row at the top or bottom of the tab list; set, it wins over Settings › Tabs while the theme is active |
 
 The parts `hide` takes, all in the sidebar: `pinned` (the top apps grid, with its drop slots: tabs can't be dragged
