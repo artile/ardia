@@ -194,6 +194,7 @@ export const SCENARIOS = Object.freeze({
       sidebarOpen: true,
       settings: { tabLayout: "sidebar" },
       telemetry: UNDECIDED_TELEMETRY,
+      releaseNotesSeen: true,
       env: {},
     },
     actions: [
@@ -927,6 +928,7 @@ function buildSidePlan({ runScratch, mode, sideKey, sourceApp, scenario, home })
     openArgs,
     sessionSeed: buildSessionSeed({ scenario, mode }),
     telemetrySeed: scenario.seed?.telemetry ?? DECIDED_TELEMETRY,
+    seesReleaseNotes: scenario.seed?.releaseNotesSeen === true,
   };
 }
 
@@ -1450,6 +1452,17 @@ function seedDataDir(side, deps) {
   deps.writeFile(join(side.dataDir, "telemetry.json"), JSON.stringify(side.telemetrySeed ?? DECIDED_TELEMETRY));
 }
 
+export function bundleShortVersion(infoPlist) {
+  const match = /<key>CFBundleShortVersionString<\/key>\s*<string>([^<]+)<\/string>/.exec(String(infoPlist ?? ""));
+  return match ? match[1].trim() : null;
+}
+
+function seedSeenReleaseNotes(side, copy, deps) {
+  const version = bundleShortVersion(deps.readFile(join(copy, "Contents", "Info.plist")));
+  if (!version) throw new Error(`${copy} has no CFBundleShortVersionString to mark its release notes seen`);
+  deps.writeFile(join(side.dataDir, "release-notes.json"), JSON.stringify({ version: 1, lastVersion: version, versionSource: "app" }));
+}
+
 async function waitForSocket(socketPath, deadlineMs, deps) {
   let lastError = "socket did not appear";
   while (deps.now() < deadlineMs) {
@@ -1512,6 +1525,7 @@ async function runSide({ side, actions, syncAnchor, windowKind, timeoutSeconds, 
   seedDataDir(side, deps);
   const copy = deps.prepareAppCopy(side.sourceApp, side.appCopyDir);
   createdCopies.add(copy);
+  if (side.seesReleaseNotes) seedSeenReleaseNotes(side, copy, deps);
   const beforePids = new Set(deps.listPids(copy));
   let client = null;
   let launchedPids = [];

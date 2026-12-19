@@ -23,6 +23,7 @@ import {
   LAUNCHSERVICES_HELPER,
   MAX_DATA_DIR_BYTES,
   SCENARIOS,
+  bundleShortVersion,
   UsageError,
   assertMotionCoverage,
   buildPlan,
@@ -55,11 +56,18 @@ const EXPECTED_SCENARIOS = [
   "media-marquee",
 ];
 
+test("bundleShortVersion reads the version a filmed app reports", () => {
+  const plist = "<dict>\n\t<key>CFBundleShortVersionString</key>\n\t<string>0.3.0</string>\n</dict>";
+  assert.equal(bundleShortVersion(plist), "0.3.0");
+  assert.equal(bundleShortVersion("<dict></dict>"), null);
+});
+
 test("only ntp-whats-sent seeds an undecided sharing choice so the New Tab ask shows", () => {
   for (const name of EXPECTED_SCENARIOS) {
     const telemetry = SCENARIOS[name].seed?.telemetry;
     if (name === "ntp-whats-sent") {
       assert.deepEqual(telemetry, { sharing: false, installId: null });
+      assert.equal(SCENARIOS[name].seed.releaseNotesSeen, true);
     } else {
       assert.equal(telemetry, undefined, name);
     }
