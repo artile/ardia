@@ -386,6 +386,14 @@ pub mod sidebar {
         row_metrics().pinned_height
     }
 
+    pub fn pinned_tile_gap() -> f32 {
+        crate::theme_look::pinned_gap()
+    }
+
+    pub fn pinned_tile_radius() -> f32 {
+        crate::theme_look::themed_radius("pinned").unwrap_or(PINNED_TILE_RADIUS)
+    }
+
     pub fn row_radius(height: f32) -> f32 {
         (height / 3.0).min(10.0)
     }

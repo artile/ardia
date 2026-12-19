@@ -4643,7 +4643,7 @@ impl Render for GhostView {
             (
                 ghost.tile_width,
                 sidebar::pinned_tile_height(),
-                sidebar::PINNED_TILE_RADIUS,
+                sidebar::pinned_tile_radius(),
             )
         } else if let Some((width, _)) = chip.filter(|_| in_capsule) {
             (
@@ -4685,7 +4685,7 @@ impl Render for GhostView {
                 (
                     tile_target.unwrap_or(ghost.tile_width),
                     sidebar::pinned_tile_height(),
-                    sidebar::PINNED_TILE_RADIUS,
+                    sidebar::pinned_tile_radius(),
                 )
             } else {
                 (
@@ -4865,7 +4865,7 @@ pub fn pin_slot_zone(c: &Chrome) -> AnyElement {
     div()
         .w_full()
         .h(px(sidebar::pinned_tile_height()))
-        .rounded(px(sidebar::PINNED_TILE_RADIUS))
+        .rounded(px(sidebar::pinned_tile_radius()))
         .border(px(1.5))
         .border_dashed()
         .border_color(tokens.drop_mark)
@@ -4964,7 +4964,7 @@ fn pin_zone_moved(
 }
 
 pub fn pin_slot_pitch() -> f32 {
-    sidebar::pinned_tile_height() + sidebar::PINNED_TILE_GAP
+    sidebar::pinned_tile_height() + sidebar::pinned_tile_gap()
 }
 
 fn pin_slot_shown(c: &Chrome) -> bool {
@@ -5049,7 +5049,7 @@ pub fn pin_slot_overlay(c: &Chrome) -> Option<AnyElement> {
                     .top(px(first_row_top))
                     .h(px(sidebar::pinned_tile_height()))
                     .opacity((gap / pin_slot_pitch()).clamp(0.0, 1.0))
-                    .rounded(px(sidebar::PINNED_TILE_RADIUS))
+                    .rounded(px(sidebar::pinned_tile_radius()))
                     .border(px(1.5))
                     .border_dashed()
                     .border_color(tokens.drop_mark)
@@ -5445,15 +5445,15 @@ pub(super) mod tests {
         let fit = GridFit {
             columns: 3,
             width,
-            gap: sidebar::PINNED_TILE_GAP,
+            gap: sidebar::pinned_tile_gap(),
             height: sidebar::pinned_tile_height(),
         };
         let centre = pt(
-            width * 1.5 + sidebar::PINNED_TILE_GAP,
+            width * 1.5 + sidebar::pinned_tile_gap(),
             sidebar::pinned_tile_height() / 2.0,
         );
-        let edge = pt(width + sidebar::PINNED_TILE_GAP + 4.0, 10.0);
-        let held_edge = pt(width + sidebar::PINNED_TILE_GAP + width * 0.12, 10.0);
+        let edge = pt(width + sidebar::pinned_tile_gap() + 4.0, 10.0);
+        let held_edge = pt(width + sidebar::pinned_tile_gap() + width * 0.12, 10.0);
         for (at, dragged, ok, held, want) in [
             (centre, Some(0), true, false, (Some(0), TilePart::Centre)),
             (centre, Some(0), false, false, (Some(0), TilePart::After)),
@@ -5468,7 +5468,7 @@ pub(super) mod tests {
         let slot_fit = GridFit {
             columns: 3,
             width: 62.,
-            gap: sidebar::PINNED_TILE_GAP,
+            gap: sidebar::pinned_tile_gap(),
             height: sidebar::pinned_tile_height(),
         };
         assert_eq!(tile_slot(slot_grid, 6, slot_fit, pt(5., 5.)), 0);

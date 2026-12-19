@@ -285,6 +285,7 @@ pub fn clear_divider(c: &Chrome, profile: &ardia_state::ProfileId, clearable: us
     let tidy = offers_tidy(c);
     let pinned =
         !c.sections.pinned.is_empty() || crate::sidebar::live_folders::has_folders(c, profile);
+    let arc = crate::sidebar::space_header::shown(c);
     let collapsed = pinned && pinned_collapsed(c, profile);
     let emit = c.emit.clone();
     let key = c.window.id.as_str().to_owned();
@@ -310,7 +311,7 @@ pub fn clear_divider(c: &Chrome, profile: &ardia_state::ProfileId, clearable: us
                 cx,
             );
         })
-        .when(pinned, |this| {
+        .when(pinned && !arc, |this| {
             this.child(
                 div()
                     .flex_none()
@@ -323,15 +324,23 @@ pub fn clear_divider(c: &Chrome, profile: &ardia_state::ProfileId, clearable: us
                 .flex_1()
                 .h(px(1.))
                 .overflow_hidden()
-                .child(dashes(c.p.divider)),
+                .map(|line| {
+                    if arc {
+                        line.bg(c.p.divider)
+                    } else {
+                        line.child(dashes(c.p.divider))
+                    }
+                }),
         )
         .when(tidy || clear, |this| {
             this.child(
-                reveal_when(div().flex_none(), hovered)
+                reveal_when(div().flex_none(), hovered || arc)
                     .flex()
                     .items_center()
-                    .when(tidy, |this| this.child(tidy_button(c)))
-                    .when(tidy && clear, |this| this.child(actions_divider(c)))
+                    .when(tidy && (hovered || !arc), |this| this.child(tidy_button(c)))
+                    .when(tidy && clear && (hovered || !arc), |this| {
+                        this.child(actions_divider(c))
+                    })
                     .when(clear, |this| {
                         this.child(divider_button(
                             c,

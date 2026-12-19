@@ -809,7 +809,7 @@ pub fn ghosts_under(window: &str, anchor: &TabId) -> Option<AnyElement> {
                     .pr(px(sidebar::ROW_TRAILING))
                     .flex()
                     .items_center()
-                    .gap(px(crate::sidebar::tab_row::TITLE_GAP))
+                    .gap(px(crate::sidebar::tab_row::title_gap()))
                     .when_some(snap.container, |d, mark| {
                         d.child(row_look::container_wash(
                             mark,

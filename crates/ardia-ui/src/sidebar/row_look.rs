@@ -25,6 +25,7 @@ pub const SLEEPING_ICON_OPACITY: f32 = 0.45;
 pub const SLEEPING_TITLE_OPACITY: f32 = 0.6;
 pub const CLOSE_BOX: f32 = 22.0;
 pub const CLOSE_GLYPH: f32 = 13.0;
+pub const ARC_CLOSE_RADIUS: f32 = 7.8;
 pub const SPACE_XXS: f32 = 2.0;
 pub const SPACE_XS: f32 = 4.0;
 pub const SPACE_M: f32 = 8.0;
@@ -150,6 +151,10 @@ pub fn tokens_for(look: &Look) -> SidebarTokens {
         tokens.new_tab_label = look.p.text_secondary;
         tokens.new_tab_icon = look.p.icon;
     }
+    if ardia_theme::theme_look::arc_style() {
+        tokens.new_tab_label = look.p.text_tab;
+        tokens.new_tab_icon = look.p.text_tab;
+    }
     tokens
 }
 
@@ -188,7 +193,12 @@ pub fn concentric(outer: f32, inset: f32) -> f32 {
 }
 
 pub fn close_radius() -> f32 {
-    concentric(chrome_radius(), (sidebar::row_height() - CLOSE_BOX) / 2.0)
+    let concentric = concentric(chrome_radius(), (sidebar::row_height() - CLOSE_BOX) / 2.0);
+    if ardia_theme::theme_look::arc_style() {
+        concentric.min(ARC_CLOSE_RADIUS)
+    } else {
+        concentric
+    }
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -523,7 +533,11 @@ pub fn title_size(c: &Chrome) -> f32 {
 }
 
 pub fn title_size_for(look: &Look, quiet: bool) -> f32 {
-    look.points(if quiet { 12.0 } else { 13.0 })
+    look.points(match (quiet, ardia_theme::theme_look::arc_style()) {
+        (true, _) => 12.0,
+        (false, true) => 14.0,
+        (false, false) => 13.0,
+    })
 }
 
 pub fn title_line_height_for(look: &Look, quiet: bool) -> f32 {

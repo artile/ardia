@@ -27,7 +27,7 @@ use crate::primitives::theme_bridge::hsla;
 use crate::scale::px;
 use crate::sidebar::group_list::motion::group_ui;
 use crate::sidebar::group_list::{
-    FoldMember, GROUP_INNER_RADIUS, GroupBlock, TITLE_GAP, TITLE_TRAILING, folder_or_icon,
+    FoldMember, GROUP_INNER_RADIUS, GroupBlock, TITLE_TRAILING, folder_or_icon,
     group_surface, group_title_color,
 };
 use crate::sidebar::motion_clock;
@@ -630,7 +630,7 @@ fn live_item_row(x: &Ctx, item: &Item, in_stack: bool) -> AnyElement {
         .rounded(px(row_look::chrome_radius()))
         .flex()
         .items_center()
-        .gap(px(sidebar::DIA_ROW_TITLE_GAP))
+        .gap(px(crate::sidebar::tab_row::title_gap()))
         .when_some(fill.rest, |this, f| this.bg(f))
         .when_some(fill.border, |this, hairline| {
             this.child(crate::sidebar::tab_row::row_hairline(hairline))
@@ -1152,7 +1152,7 @@ fn header(x: &Ctx) -> AnyElement {
                 .flex_1()
                 .min_w_0()
                 .h(px(c.points(18.)))
-                .ml(px(TITLE_GAP))
+                .ml(px(crate::sidebar::tab_row::title_gap()))
                 .flex()
                 .items_center()
                 .child(

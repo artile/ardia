@@ -48,6 +48,8 @@ const PLACES: [&str; 2] = ["top", "bottom"];
 pub const ROW_HEIGHT: f32 = 34.0;
 pub const ROW_GAP: f32 = 3.0;
 pub const PINNED_HEIGHT: f32 = 41.0;
+pub const PINNED_GAP: f32 = 6.0;
+const STYLES: [&str; 2] = ["ardia", "arc"];
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct LookMetrics {
@@ -64,6 +66,8 @@ pub struct ThemeLook {
     pub weights: [String; 4],
     pub metrics: LookMetrics,
     pub sidebar_width: Option<f32>,
+    pub pinned_gap: f32,
+    pub arc: bool,
     pub radii: BTreeMap<String, f32>,
     pub hidden: Vec<String>,
     pub address_field_bottom: bool,
@@ -84,6 +88,8 @@ impl Default for ThemeLook {
                 pinned_height: PINNED_HEIGHT,
             },
             sidebar_width: None,
+            pinned_gap: PINNED_GAP,
+            arc: false,
             radii: RADII
                 .iter()
                 .map(|(k, v, _)| ((*k).to_owned(), *v))
@@ -220,6 +226,7 @@ fn parse_metrics(
         "rowHeight",
         "rowGap",
         "pinnedHeight",
+        "pinnedGap",
         "sidebarWidth",
         "radius",
     ];
@@ -246,6 +253,11 @@ fn parse_metrics(
             "pinnedHeight" => {
                 if let Some(v) = set(28.0, 72.0, report) {
                     look.metrics.pinned_height = v;
+                }
+            }
+            "pinnedGap" => {
+                if let Some(v) = set(0.0, 16.0, report) {
+                    look.pinned_gap = v;
                 }
             }
             "sidebarWidth" => {
@@ -282,7 +294,7 @@ fn parse_layout(
     look: &mut ThemeLook,
     report: &mut dyn FnMut(String),
 ) {
-    let keys = ["hide", "addressField", "newTab"];
+    let keys = ["hide", "addressField", "newTab", "style"];
     let places = PLACES.join(", ");
     for (key, value) in block {
         let at = format!("{path}.{key}");
@@ -312,6 +324,10 @@ fn parse_layout(
                 }
                 Some(place) => look.new_tab = Some(place.to_owned()),
                 None => report(format!("{at} must be one of {places}")),
+            },
+            "style" => match value.as_str().filter(|s| STYLES.contains(s)) {
+                Some(style) => look.arc = style == "arc",
+                None => report(format!("{at} must be one of {}", STYLES.join(", "))),
             },
             _ => report(unknown(path, key, "layout", &keys)),
         }
@@ -474,6 +490,14 @@ pub fn hides(part: &str) -> bool {
     with_look(|look| look.is_some_and(|l| l.hidden.iter().any(|h| h == part)))
 }
 
+pub fn arc_style() -> bool {
+    with_look(|look| look.is_some_and(|l| l.arc))
+}
+
+pub fn pinned_gap() -> f32 {
+    with_look(|look| look.map_or(PINNED_GAP, |l| l.pinned_gap))
+}
+
 pub fn address_field_bottom() -> bool {
     with_look(|look| look.is_some_and(|l| l.address_field_bottom))
 }
@@ -499,6 +523,25 @@ mod tests {
         let mut problems = Vec::new();
         let look = parse_look("t.json", doc.as_object().unwrap(), &mut problems);
         (look, problems)
+    }
+
+    #[test]
+    fn the_arc_style_and_the_tile_gap_parse_and_refuse_the_rest() {
+        let mut problems = Vec::new();
+        let doc = serde_json::json!({
+            "metrics": {"pinnedGap": 8},
+            "layout": {"style": "arc"}
+        });
+        let look = parse_look("a.json", doc.as_object().unwrap(), &mut problems).unwrap();
+        assert!(look.arc);
+        assert_eq!(look.pinned_gap, 8.0);
+        assert!(problems.is_empty());
+        let doc = serde_json::json!({
+            "metrics": {"pinnedGap": 99},
+            "layout": {"style": "zen"}
+        });
+        assert!(parse_look("a.json", doc.as_object().unwrap(), &mut problems).is_none());
+        assert_eq!(problems.len(), 2);
     }
 
     #[test]

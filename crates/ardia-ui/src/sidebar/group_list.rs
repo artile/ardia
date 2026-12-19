@@ -46,7 +46,6 @@ use motion::group_ui;
 
 pub const GROUP_HEADER: &str = "group-header";
 pub const GROUP_INNER_RADIUS: f32 = sidebar::GROUP_RADIUS - sidebar::GROUP_BORDER;
-pub const TITLE_GAP: f32 = sidebar::DIA_ROW_TITLE_GAP;
 pub const TITLE_TRAILING: f32 = 8.0;
 pub const TITLE_BOX_GAP: f32 = sidebar::ROW_TITLE_GAP;
 pub const HOVER_SLOT: f32 = 22.0;
@@ -681,7 +680,7 @@ fn header(c: &Chrome, group: &TabGroup, children: &[Entry], label: SharedString)
             div()
                 .flex_1()
                 .min_w_0()
-                .ml(px(TITLE_GAP))
+                .ml(px(crate::sidebar::tab_row::title_gap()))
                 .debug_selector(|| "rename-input".into())
                 .child(c.rename_input.clone())
                 .into_any_element()

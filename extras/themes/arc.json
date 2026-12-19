@@ -1,0 +1,20 @@
+{
+  "$schema": "../theme.schema.json",
+  "metrics": {
+    "rowHeight": 36,
+    "rowGap": 5,
+    "pinnedHeight": 47,
+    "pinnedGap": 8,
+    "sidebarWidth": 252,
+    "radius": { "row": 17, "pinned": 17 }
+  },
+  "layout": { "style": "arc", "newTab": "top" },
+  "dark": {
+    "textTab": "#DEDFFF",
+    "tabHover": "#FFFFFF1A",
+    "tabPressed": "#FFFFFF30",
+    "pinnedResting": "#FFFFFF1A",
+    "pinnedRestingStroke": "#FFFFFF00"
+  },
+  "light": { "pinnedRestingStroke": "#00000000" }
+}

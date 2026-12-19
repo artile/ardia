@@ -90,3 +90,22 @@ fn a_themes_layout_moves_the_sidebar_field_to_the_bottom_or_hides_it(cx: &mut Te
         "the hidden field still shows"
     );
 }
+
+#[gpui::test]
+fn the_arc_style_names_the_space_above_its_pinned_tabs(cx: &mut TestAppContext) {
+    let browser = Browser::open(cx);
+    browser.redraw(cx);
+    assert!(browser.bounds(cx, "space-header").is_none());
+    let _look = wear(serde_json::json!({
+        "metrics": {"rowHeight": 36, "rowGap": 5},
+        "layout": {"style": "arc", "newTab": "top"}
+    }));
+    browser.redraw(cx);
+    let header = browser
+        .bounds(cx, "space-header")
+        .expect("the space's name shows");
+    let new_tab = browser
+        .bounds(cx, "new-tab-row")
+        .expect("the New Tab row shows");
+    assert!(header.bottom() <= new_tab.top());
+}

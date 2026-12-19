@@ -40,7 +40,7 @@ use crate::primitives::text_input::{
 };
 use crate::primitives::theme_bridge::hsla;
 use crate::window::chrome::Chrome;
-use crate::window::layout::{ARC_FIELD_GAP, ARC_FIELD_ROW, Rect};
+use crate::window::layout::{Rect, field_gap, field_row};
 
 pub const ICON_SLOT: f32 = 18.0;
 pub const LEADING_ICON: f32 = 18.0;
@@ -216,7 +216,7 @@ pub fn sidebar_field_anchor(c: &Chrome) -> Option<UrlAnchor> {
     let shown = c.layout.shown_sidebar()?;
     Some(UrlAnchor {
         left: shown.x + sidebar::INSET,
-        top: shown.y + c.layout.first_row_top - ARC_FIELD_GAP - ARC_FIELD_ROW,
+        top: shown.y + c.layout.first_row_top - field_gap() - field_row(),
         width: (shown.w - 2.0 * sidebar::INSET).max(0.0),
     })
 }
@@ -232,7 +232,7 @@ pub fn dropdown_field_row(c: &Chrome) -> f32 {
     if c.window.kind == WindowKind::LittleArdia {
         crate::little_ardia::small_chrome::SMALL_FIELD_HEIGHT
     } else {
-        ARC_FIELD_ROW
+        field_row()
     }
 }
 

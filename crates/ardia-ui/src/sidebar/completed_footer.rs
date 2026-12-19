@@ -27,7 +27,6 @@ pub const LEAVE_DELAY: Duration = Duration::from_millis(250);
 pub const DONE_OPACITY: f32 = 0.75;
 pub const ROW_PAD_RIGHT: f32 = 8.0;
 pub const ROW_RADIUS: f32 = 8.0;
-pub const TITLE_GAP: f32 = sidebar::DIA_ROW_TITLE_GAP;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct CompletedRow {
@@ -125,7 +124,7 @@ pub fn footer(
                 .child(glyph(data, 12.0, 16.0, color, SymbolWeight::Regular))
                 .child(
                     div()
-                        .ml(px(TITLE_GAP))
+                        .ml(px(crate::sidebar::tab_row::title_gap()))
                         .flex_1()
                         .min_w_0()
                         .flex()

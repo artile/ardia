@@ -279,6 +279,7 @@ pub fn main() {
         return;
     }
     let films: &[(&str, fn())] = &[
+        ("arc-style", sidebar::shoot_the_arc_style_sidebar),
         (
             "favicon-contrast",
             favicons::shoot_favicon_contrast_on_dark_and_tinted_sidebars,

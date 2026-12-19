@@ -340,7 +340,7 @@ impl TabHoverCard {
                     .h(px(HEADER))
                     .flex()
                     .items_center()
-                    .gap(px(crate::sidebar::tab_row::TITLE_GAP))
+                    .gap(px(crate::sidebar::tab_row::title_gap()))
                     .child(favicon)
                     .child(match &self.away {
                         Some(away) => crate::sidebar::away_title::away_label(

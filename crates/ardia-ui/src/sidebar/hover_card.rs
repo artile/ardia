@@ -1131,7 +1131,7 @@ fn tile_fill(
     glass: bool,
     ink: TileInk,
 ) -> gpui::Stateful<gpui::Div> {
-    let radius = ardia_theme::layout::sidebar::PINNED_TILE_RADIUS;
+    let radius = ardia_theme::layout::sidebar::pinned_tile_radius();
     let tile = tile.relative().rounded(px(radius)).continuous_corners();
     if glass {
         return tile.group(GLASS_CONTROL_GROUP).child(stateful_glass(

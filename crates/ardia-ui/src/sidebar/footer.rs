@@ -720,7 +720,7 @@ pub fn bottom_field(c: &Chrome) -> bool {
 
 fn bottom_field_band(c: &Chrome) -> f32 {
     if bottom_field(c) {
-        BOTTOM_FIELD_ABOVE + crate::window::layout::ARC_FIELD_ROW + BOTTOM_FIELD_BELOW
+        BOTTOM_FIELD_ABOVE + crate::window::layout::field_row() + BOTTOM_FIELD_BELOW
     } else {
         0.0
     }

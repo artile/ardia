@@ -140,7 +140,7 @@ pub const QUIET_LETTER_SCALE: f32 = 12.0 / 34.0;
 pub const ASLEEP_LETTER: f32 = 0.45;
 
 pub fn pin_grid(count: usize, inner_width: f32, balanced: bool) -> (usize, f32) {
-    let gap = sidebar::PINNED_TILE_GAP;
+    let gap = sidebar::pinned_tile_gap();
     let fit = (((inner_width + gap) / (MIN_TILE + gap)).floor() as usize).max(1);
     let count = count.max(1);
     let columns = if balanced {
@@ -204,7 +204,7 @@ impl GridFit {
 
 pub fn fitted_grid(count: usize, inner_width: f32, balanced: bool, scale: DeviceScale) -> GridFit {
     let (columns, width) = pin_grid(count, inner_width, balanced);
-    let gap = sidebar::PINNED_TILE_GAP;
+    let gap = sidebar::pinned_tile_gap();
     let height = sidebar::pinned_tile_height();
     if !scale.usable() {
         return GridFit {
@@ -567,7 +567,7 @@ pub(crate) fn selected_backdrop(
         crate::host::PinnedBackdrop {
             width,
             height: sidebar::pinned_tile_height(),
-            radius: sidebar::PINNED_TILE_RADIUS,
+            radius: sidebar::pinned_tile_radius(),
             stroke: selection.ring.map_or(0.0, |(_, stroke)| stroke),
             dark: look.dark,
             glass: look.glass,
@@ -599,7 +599,7 @@ fn tile_frame(
         .flex_none()
         .w(px(width))
         .h(px(sidebar::pinned_tile_height()))
-        .map(|this| seat_rounded(this, seat, sidebar::PINNED_TILE_RADIUS))
+        .map(|this| seat_rounded(this, seat, sidebar::pinned_tile_radius()))
         .continuous_corners()
 }
 
@@ -618,7 +618,7 @@ pub(crate) fn tile_face(
     let joined = seat.is_some();
     let frame_lit = seat.is_some_and(|seat| seat.open);
     let tile_fade = state.hover.unwrap_or_default();
-    let radius = sidebar::PINNED_TILE_RADIUS;
+    let radius = sidebar::pinned_tile_radius();
     let glass = look.glass;
     let ink = style.ink(p);
     let (hover, pressed) = (ink.hover, ink.pressed);
@@ -1004,7 +1004,7 @@ fn tile(
             this.child(crate::sidebar::tab_row::agent_mark(
                 c,
                 &tab.id,
-                sidebar::PINNED_TILE_RADIUS,
+                sidebar::pinned_tile_radius(),
             ))
         })
         .into_any_element()
@@ -1039,7 +1039,7 @@ fn grid_row(cells: Vec<AnyElement>) -> AnyElement {
     div()
         .flex()
         .flex_none()
-        .gap(px(sidebar::PINNED_TILE_GAP))
+        .gap(px(sidebar::pinned_tile_gap()))
         .children(cells)
         .into_any_element()
 }
@@ -1160,7 +1160,7 @@ pub(crate) fn folder_face(
         .when(glass, |this| {
             this.child(grouped_control_glass(
                 look,
-                sidebar::PINNED_TILE_RADIUS,
+                sidebar::pinned_tile_radius(),
                 if lit {
                     GlassState::Lit
                 } else {
@@ -1365,7 +1365,7 @@ fn folder_drop_ring(c: &Chrome, head: &TabId, shown: f32) -> AnyElement {
         .top(px(-FOLDER_RING_OUTSET))
         .right(px(-FOLDER_RING_OUTSET))
         .bottom(px(-FOLDER_RING_OUTSET))
-        .rounded(px(sidebar::PINNED_TILE_RADIUS + FOLDER_RING_OUTSET))
+        .rounded(px(sidebar::pinned_tile_radius() + FOLDER_RING_OUTSET))
         .continuous_corners()
         .border(px(FOLDER_RING_WIDTH))
         .border_color(tokens.drop_mark)
@@ -1618,7 +1618,7 @@ pub fn pinned_grid(
         .relative()
         .flex()
         .flex_col()
-        .gap(px(sidebar::PINNED_TILE_GAP))
+        .gap(px(sidebar::pinned_tile_gap()))
         .w(px(inner_width))
         .on_drag_move::<TabDrag>(move |event, window, cx| target.moved(event, window, cx))
         .child(resting)

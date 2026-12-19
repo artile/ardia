@@ -32,8 +32,26 @@ use crate::window::chrome::{Chrome, TabDrag, tab_title};
 
 pub const ROW_GROUP: &str = "tab-row";
 pub const TITLE_GAP: f32 = 7.0;
+pub const ARC_TITLE_GAP: f32 = 10.0;
 pub const STATUS_GAP: f32 = 6.0;
 pub const STATUS_GLYPH_FRAME: (f32, f32) = (18.0, 16.0);
+pub const ARC_STATUS_GLYPH_FRAME: (f32, f32) = (24.0, 24.0);
+
+pub fn title_gap() -> f32 {
+    if ardia_theme::theme_look::arc_style() {
+        ARC_TITLE_GAP
+    } else {
+        TITLE_GAP
+    }
+}
+
+pub fn status_glyph_frame() -> (f32, f32) {
+    if ardia_theme::theme_look::arc_style() {
+        ARC_STATUS_GLYPH_FRAME
+    } else {
+        STATUS_GLYPH_FRAME
+    }
+}
 
 thread_local! {
     static ROWS_BUILT: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
@@ -162,7 +180,7 @@ pub(crate) fn row_frame(id: ElementId, indent: f32) -> gpui::Stateful<gpui::Div>
         .rounded(px(row_look::chrome_radius()))
         .flex()
         .items_center()
-        .gap(px(TITLE_GAP))
+        .gap(px(title_gap()))
 }
 
 pub(crate) fn row_title_label(
@@ -387,7 +405,7 @@ fn title_element_with(c: &Chrome, tab: &Tab, active: bool, title: SharedString) 
                     - sidebar::ROW_CONTENT_LEFT
                     - sidebar::ROW_TRAILING
                     - row_look::icon_size(c)
-                    - TITLE_GAP)
+                    - title_gap())
                     .max(0.0),
             },
         );
@@ -491,7 +509,7 @@ fn pip_button(c: &Chrome, tab: &Tab) -> Option<AnyElement> {
     if !frame.visible() {
         return None;
     }
-    let (w, h) = STATUS_GLYPH_FRAME;
+    let (w, h) = status_glyph_frame();
     let host = std::sync::Arc::clone(c.host);
     let id = tab.id.clone();
     Some(
@@ -499,7 +517,7 @@ fn pip_button(c: &Chrome, tab: &Tab) -> Option<AnyElement> {
             .id(row_id("pip", tab.id.as_str()))
             .a11y_button("Exit Picture in Picture")
             .flex_none()
-            .ml(px(-TITLE_GAP + STATUS_GAP * frame.presence))
+            .ml(px(-title_gap() + STATUS_GAP * frame.presence))
             .w(px(c.points(w) * frame.presence))
             .h(px(c.look.icon_points(h)))
             .overflow_hidden()
@@ -639,7 +657,7 @@ fn speaker(c: &Chrome, tab: &Tab) -> Option<AnyElement> {
     if !frame.visible() {
         return None;
     }
-    let (w, h) = STATUS_GLYPH_FRAME;
+    let (w, h) = status_glyph_frame();
     let slot_w = c.points(w);
     let slot_h = c.look.icon_points(h);
     let glyph = animated_speaker_glyph(frame, c.points(12.), c.p.text_tab);
@@ -677,7 +695,7 @@ fn speaker(c: &Chrome, tab: &Tab) -> Option<AnyElement> {
     Some(
         div()
             .flex_none()
-            .ml(px(-TITLE_GAP + STATUS_GAP * frame.presence))
+            .ml(px(-title_gap() + STATUS_GAP * frame.presence))
             .w(px(slot_w * frame.presence))
             .h(px(slot_h))
             .when(!shown, |this| this.overflow_hidden())
@@ -1169,7 +1187,7 @@ pub fn tab_row(c: &Chrome, tab: &Arc<Tab>, depth: usize) -> AnyElement {
         .rounded(px(row_look::chrome_radius()))
         .flex()
         .items_center()
-        .gap(px(TITLE_GAP));
+        .gap(px(title_gap()));
     let (fade, fading) = row_look::hover_fade(c.window.id.as_str(), tab.id.as_str());
     let defer_pick =
         c.layout.peek.is_some() || holds_selection(c, &tab.id) || shows_another_split(c, &tab.id);
@@ -1238,7 +1256,7 @@ pub fn tab_row(c: &Chrome, tab: &Arc<Tab>, depth: usize) -> AnyElement {
                     .h_full()
                     .flex()
                     .items_center()
-                    .gap(px(TITLE_GAP))
+                    .gap(px(title_gap()))
                     .opacity(1.0 - look.shown)
                     .child(icon_slot(c, tab, active, &favicon))
                     .children(pip_button(c, tab))
@@ -2323,7 +2341,7 @@ pub fn new_tab_row(c: &Chrome, at_list_end: bool) -> AnyElement {
                         .rounded(px(row_look::chrome_radius()))
                         .flex()
                         .items_center()
-                        .gap(px(TITLE_GAP))
+                        .gap(px(title_gap()))
                         .when(new_tab_fade > 0.0, |d| d.bg(hover.opacity(new_tab_fade)))
                         .when(new_tab_fading, |d| d.child(frame_pump()))
                         .active(move |style| style.bg(pressed))

@@ -433,3 +433,96 @@ pub(super) fn shoot_the_sidebar_field_revealing_a_path() {
         );
     }
 }
+
+pub(super) fn shoot_the_arc_style_sidebar() {
+    let parsed = ardia_theme::theme_file::parse_theme_file(
+        "arc.json",
+        include_str!("../../../../extras/themes/arc.json"),
+    );
+    assert!(parsed.problems.is_empty(), "{:?}", parsed.problems);
+    ardia_theme::theme_look::set_active_look(parsed.look);
+    ardia_theme::theme_file::set_base_theme(parsed.roles);
+    for collapsed in [true, false] {
+        let mut tabs: Vec<TabId> = Vec::new();
+        let mut shot = Shot::open(|host, window| {
+            tabs = titled_tabs(host, window, 14);
+            host.dispatch(Action::UpdateSettings {
+                patch: SettingsPatch::new()
+                    .set("addressBar", "sidebar")
+                    .set("newTabButtonPosition", "top")
+                    .set("balancedTopApps", true)
+                    .set("sidebarWidth", 252.0),
+                from_sync: false,
+            });
+            let theme: Arc<ardia_theme::ProfileTheme> = Arc::new(
+                serde_json::from_value(serde_json::json!({
+                    "angle": 135, "grain": 0, "intensity": 1, "mode": "dark",
+                    "texture": "grain", "translucency": 0,
+                    "stops": [
+                        {"color": {"a": 1, "r": 0.055, "g": 0.055, "b": 0.125}, "x": 0.2, "y": 0.2},
+                        {"color": {"a": 1, "r": 0.082, "g": 0.055, "b": 0.125}, "x": 0.8, "y": 0.8}
+                    ]
+                }))
+                .expect("a profile theme"),
+            );
+            let profile = host
+                .store()
+                .snapshot()
+                .window(window.as_str())
+                .map(|w| w.profile_id.clone())
+                .expect("the window's profile");
+            host.dispatch(Action::UpdateProfile {
+                profile,
+                patch: ardia_state::ProfilePatch {
+                    name: Some("Стратег".into()),
+                    theme: Some(Some(theme)),
+                    pinned_collapsed: Some(collapsed),
+                    ..Default::default()
+                },
+            });
+            for (n, tab) in tabs.iter().take(11).enumerate() {
+                host.dispatch(Action::SetPin {
+                    tab: tab.clone(),
+                    pin: Some(if n < 8 {
+                        ardia_state::model::TabPin::TILE
+                    } else {
+                        ardia_state::model::TabPin::ROW
+                    }),
+                });
+            }
+            host.dispatch(Action::ActivateTab {
+                tab: tabs[2].clone(),
+            });
+        });
+        let name = if collapsed {
+            "arc-style-collapsed"
+        } else {
+            "arc-style"
+        };
+        shot.film_frame(name, 0, 560, 620);
+        let row = row_centre(&mut shot, tabs[12].as_str());
+        shot.pointer(row);
+        shot.film_frame(name, 1, 560, 620);
+        let mut places = serde_json::Map::new();
+        for selector in [
+            "arc-address",
+            "space-header",
+            "clear-divider",
+            "new-tab-row",
+        ] {
+            let at = bounds_of(&mut shot, selector);
+            places.insert(
+                selector.into(),
+                serde_json::json!([
+                    f32::from(at.left()),
+                    f32::from(at.top()),
+                    f32::from(at.size.width),
+                    f32::from(at.size.height)
+                ]),
+            );
+        }
+        eprintln!("{name}: {}", serde_json::Value::Object(places));
+    }
+    ardia_theme::theme_look::set_active_look(None);
+    ardia_theme::theme_file::set_base_theme(None);
+}

@@ -363,7 +363,7 @@ fn member_row(c: &Chrome, tab: &Arc<Tab>) -> AnyElement {
         .rounded(px(8.))
         .flex()
         .items_center()
-        .gap(px(sidebar::DIA_ROW_TITLE_GAP))
+        .gap(px(crate::sidebar::tab_row::title_gap()))
         .when(active, |this| this.bg(p.pinned_selected_fill))
         .when(!active, |this| {
             this.hover(move |style| style.bg(p.tab_hover))
@@ -472,7 +472,7 @@ pub fn panel_top(index: usize, count: usize, inner: f32, balanced: bool, grid_to
     let row = index / columns.max(1);
     grid_top
         + (row + 1) as f32 * sidebar::pinned_tile_height()
-        + row as f32 * sidebar::PINNED_TILE_GAP
+        + row as f32 * sidebar::pinned_tile_gap()
         + PANEL_GAP
 }
 

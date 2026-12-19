@@ -34,6 +34,7 @@ pub mod scroll_hold;
 pub mod search_tabs;
 pub mod selected_pill;
 pub mod sort_tabs;
+pub mod space_header;
 pub mod split_rules;
 pub mod strip_counts;
 pub mod strip_drag;
@@ -72,7 +73,7 @@ use crate::sidebar::scroll_edge::{
     EDGE_INSET, edge_line, hidden_below, list_edge_lift, scrolled_past_top, span_of,
 };
 use crate::window::chrome::Chrome;
-use crate::window::layout::{ARC_FIELD_GAP, ARC_FIELD_ROW, Rect};
+use crate::window::layout::{ARC_FIELD_ROW, Rect, field_gap, field_row};
 
 pub use crate::sidebar::footer::{
     FOOTER_BOTTOM_GAP, SWITCHER_ICON, SWITCHER_ICON_CELL, SwitcherLevels, switcher_band_top,
@@ -85,6 +86,17 @@ pub const DOCKED_ROW_PAD: f32 = 6.0;
 pub const DOCKED_LIST_PAD: f32 = 24.0;
 pub const TILES_TO_LIST: f32 = 6.0;
 pub const DOCKED_TILES_GAP: f32 = 6.0;
+pub const ARC_TILES_TO_LIST: f32 = 9.0;
+pub const ARC_LOAD_LINE: f32 = 2.0;
+
+pub fn tiles_to_list() -> f32 {
+    if ardia_theme::theme_look::arc_style() {
+        ARC_TILES_TO_LIST
+    } else {
+        TILES_TO_LIST
+    }
+}
+
 pub const FIELD_BORDER: f32 = 0.5;
 pub const FIELD_PLACEHOLDER: &str = "Search or enter address";
 pub const FIELD_CONTROL_BOX: f32 = 24.0;
@@ -123,7 +135,7 @@ pub fn grid_height(count: usize, inner_width: f32, balanced: bool) -> f32 {
     }
     let (columns, _) = pinned_grid::pin_grid(count, inner_width, balanced);
     let rows = count.div_ceil(columns.max(1)) as f32;
-    rows * sidebar::pinned_tile_height() + (rows - 1.0) * sidebar::PINNED_TILE_GAP
+    rows * sidebar::pinned_tile_height() + (rows - 1.0) * sidebar::pinned_tile_gap()
 }
 
 pub fn tiles_fit_dock(
@@ -384,8 +396,8 @@ fn address_field(c: &Chrome) -> AnyElement {
             crate::window::page_overlays::SwipeSurface::SidebarField,
         ))
         .flex_none()
-        .h(px(ARC_FIELD_ROW))
-        .mb(px(ARC_FIELD_GAP))
+        .h(px(field_row()))
+        .mb(px(field_gap()))
         .relative()
         .rounded(px(row_look::chrome_radius()))
         .child(crate::window::hover_hold::sidebar_field_probe(
@@ -642,22 +654,29 @@ fn field_actions_container(
 fn field_load(c: &Chrome, tab: &ardia_state::tabs::Tab) -> AnyElement {
     let border = if c.look.glass { 0.0 } else { FIELD_BORDER };
     let width = field_load_width(c.layout.sidebar_width);
+    let height = field_row();
+    let shown = if ardia_theme::theme_look::arc_style() {
+        ARC_LOAD_LINE
+    } else {
+        height
+    };
     div()
         .debug_selector(|| "sidebar-field-load".into())
         .absolute()
-        .top(px(-border))
+        .top(px(height - shown - border))
         .left(px(-border))
         .w(px(width))
-        .h(px(ARC_FIELD_ROW))
-        .child(crate::content::load_fill::FieldLoadFill {
+        .h(px(shown))
+        .when(shown < height, |this| this.overflow_hidden())
+        .child(div().absolute().left_0().bottom_0().w(px(width)).h(px(height)).child(crate::content::load_fill::FieldLoadFill {
             id: ElementId::Name(SharedString::from(format!("sidebar-field-load:{}", tab.id))),
             loading: tab.live.loading,
             progress: tab.live.progress,
             width,
-            height: ARC_FIELD_ROW,
+            height,
             color: crate::content::toolbar::field_load_color(c),
             radius: row_look::chrome_radius(),
-        })
+        }))
         .into_any_element()
 }
 
@@ -865,6 +884,7 @@ fn rows(
         live_folders::pinned_list(c, profile, &sections.pinned, list, viewport_hint)
             .map_or((None, false), |(list, inside)| (Some(list), inside));
     let pinned_rows = pinned.is_some();
+    let space_row = space_header::shown(c);
     let show_divider = pinned_rows
         || !sections.pinned.is_empty()
         || live_folders::has_folders(c, profile)
@@ -879,10 +899,20 @@ fn rows(
             profile.as_str(),
         ))
         .children(active_glide)
-        .when(pinned_rows, |this| {
+        .when(space_row, |this| {
             this.child(
                 div()
                     .when(tiles_above == Some(false), |this| {
+                        this.mt(px(tiles_to_list()))
+                    })
+                    .when(pinned_rows, |this| this.mb(px(sidebar::row_gap())))
+                    .child(space_header::space_header(c, profile)),
+            )
+        })
+        .when(pinned_rows, |this| {
+            this.child(
+                div()
+                    .when(tiles_above == Some(false) && !space_row, |this| {
                         this.mt(px(TILES_TO_LIST))
                     })
                     .flex()
@@ -892,7 +922,7 @@ fn rows(
         })
         .when(!pinned_end_inside, |this| this.child(drag::pinned_tail(c)))
         .when(show_divider, |this| {
-            let lift = tiles_above == Some(true) && !pinned_rows;
+            let lift = tiles_above == Some(true) && !pinned_rows && !space_row;
             this.child(
                 div()
                     .when(lift, |this| this.mt(px(-DOCKED_TILES_GAP)))
@@ -1227,7 +1257,7 @@ fn page(c: &Chrome, profile: &ProfileId, page_height: f32, top_apps_anchored: bo
                 tile_grid(c, profile, inner, drag::GridPlace::Fixed)
             };
             this.child(grid)
-                .child(div().flex_none().h(px(TILES_TO_LIST)))
+                .child(div().flex_none().h(px(tiles_to_list())))
         })
         .child(edge_slot(
             top_line,
@@ -2099,7 +2129,7 @@ pub fn sidebar_body(c: &Chrome) -> AnyElement {
         (position, pager.animating())
     });
     let field = if arc {
-        ARC_FIELD_ROW + ARC_FIELD_GAP
+        field_row() + field_gap()
     } else {
         0.0
     };

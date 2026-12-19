@@ -335,7 +335,7 @@ impl NativeWidget for TabRowWidget {
             let (w, h) = tab_row::STATUS_GLYPH_FRAME;
             div()
                 .flex_none()
-                .ml(px(-tab_row::TITLE_GAP + tab_row::STATUS_GAP))
+                .ml(px(-tab_row::title_gap() + tab_row::STATUS_GAP))
                 .w(px(look.points(w)))
                 .h(px(look.icon_points(h)))
                 .flex()

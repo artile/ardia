@@ -6,6 +6,23 @@ pub use ardia_theme::layout::DEFAULT_WINDOW_CORNER_RADIUS as WINDOW_CORNER_RADIU
 
 pub const ARC_FIELD_ROW: f32 = 34.0;
 pub const ARC_FIELD_GAP: f32 = 6.0;
+pub const ARC_STYLE_FIELD_GAP: f32 = 8.0;
+
+pub fn field_row() -> f32 {
+    if ardia_theme::theme_look::arc_style() {
+        sidebar::row_height()
+    } else {
+        ARC_FIELD_ROW
+    }
+}
+
+pub fn field_gap() -> f32 {
+    if ardia_theme::theme_look::arc_style() {
+        ARC_STYLE_FIELD_GAP
+    } else {
+        ARC_FIELD_GAP
+    }
+}
 pub const PEEK_OVERRUN: f32 = 12.0;
 pub const RESIZE_HANDLE: f32 = 8.0;
 pub const STRIP_PEEK_PAD: f32 = 8.0;
@@ -395,7 +412,7 @@ fn docked_layout(input: LayoutInput) -> ChromeLayout {
     };
     let first_row_top = caption_row
         + if sidebar_field {
-            sidebar::first_row_top(true, lights_y) + ARC_FIELD_ROW + ARC_FIELD_GAP
+            sidebar::first_row_top(true, lights_y) + field_row() + field_gap()
                 - (sidebar::PINNED_TOP - sidebar::HEADER)
         } else if arc {
             sidebar::first_row_top(true, lights_y)
