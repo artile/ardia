@@ -1013,9 +1013,12 @@ mod tests {
         set_override(&mut overrides, "downloads", Some(&glyph("⇧⌘[")));
         set_override(&mut overrides, "bookmarkPage", Some(&glyph("⇧⌘=")));
         let map = ShortcutMap::resolve(&sources, &overrides);
-        assert_eq!(map.bindings("previousTab"), &[glyph("⌃⇞"), glyph("⌥⌘↑")]);
+        assert_eq!(
+            map.bindings("previousTab"),
+            &[glyph("⇧⌘↑"), glyph("⌃⇞"), glyph("⌥⌘↑")]
+        );
         assert_eq!(map.bindings("zoomIn"), &[glyph("⌘=")]);
-        assert_eq!(map.bindings("nextTab")[..2], [glyph("⇧⌘]"), glyph("⌘}")]);
+        assert_eq!(map.bindings("nextTab")[..2], [glyph("⇧⌘↓"), glyph("⇧⌘]")]);
         assert_eq!(map.command_for(&glyph("⇧⌘[")), Some("downloads"));
         assert_eq!(
             map.command_for(&glyph("⌘{")),
