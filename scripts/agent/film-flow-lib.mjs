@@ -18,6 +18,9 @@ export const DEFAULT_FRAME = [80, 80, 1280, 800];
 export const MODES = ["dark", "light", "both"];
 export const LAUNCHSERVICES_HELPER = fileURLToPath(new URL("../lib/launchservices.sh", import.meta.url));
 
+const DECIDED_TELEMETRY = Object.freeze({ sharing: false, installId: null, decidedAt: 1, askDoneAt: 1 });
+const UNDECIDED_TELEMETRY = Object.freeze({ sharing: false, installId: null });
+
 const INSTALLED_ROOTS = [/^\/applications(\/|$)/i, /^\/system(\/|$)/i];
 
 const swipeAt = { x: 700, y: 420 };
@@ -179,6 +182,30 @@ export const SCENARIOS = Object.freeze({
       { label: "dwell-over", atSec: 1.9 },
       { label: "returned", atSec: 4.2 },
       { label: "entered-page", atSec: 4.75 },
+    ],
+  },
+  "ntp-whats-sent": {
+    name: "ntp-whats-sent",
+    description: "Click What's Sent in the New Tab sharing ask and watch Settings open to the What's sent row",
+    route: "ardia://newtab",
+    fps: DEFAULT_FPS,
+    window: "settings",
+    seed: {
+      sidebarOpen: true,
+      settings: { tabLayout: "sidebar" },
+      telemetry: UNDECIDED_TELEMETRY,
+      env: {},
+    },
+    actions: [
+      { type: "wait", ms: 1500, label: "settle-new-tab" },
+      { type: "rpc", method: "input", params: { actions: [{ type: "move", x: 279, y: 723 }, { type: "down", x: 279, y: 723 }] }, label: "press-whats-sent" },
+      { type: "wait", ms: 90, label: "hold-whats-sent" },
+      { type: "rpc", method: "input", params: { actions: [{ type: "up", x: 279, y: 723 }] }, label: "release-whats-sent" },
+      { type: "wait", ms: 1800, label: "settle-settings" },
+    ],
+    keyframes: [
+      { label: "opened", atSec: 0.5 },
+      { label: "settled", atSec: 1.6 },
     ],
   },
   "settings-updates": {
@@ -898,6 +925,7 @@ function buildSidePlan({ runScratch, mode, sideKey, sourceApp, scenario, home })
     openCommand: ["open", ...openArgs],
     openArgs,
     sessionSeed: buildSessionSeed({ scenario, mode }),
+    telemetrySeed: scenario.seed?.telemetry ?? DECIDED_TELEMETRY,
   };
 }
 
@@ -1418,7 +1446,7 @@ function seedDataDir(side, deps) {
   deps.mkdir(side.frameTapDir, { recursive: true, mode: 0o700 });
   deps.writeFile(join(side.dataDir, "session.json"), JSON.stringify(side.sessionSeed, null, 2));
   deps.writeFile(join(side.dataDir, "onboarding.json"), JSON.stringify({ version: 1, completedAt: 1 }));
-  deps.writeFile(join(side.dataDir, "telemetry.json"), JSON.stringify({ sharing: false, installId: null, decidedAt: 1, askDoneAt: 1 }));
+  deps.writeFile(join(side.dataDir, "telemetry.json"), JSON.stringify(side.telemetrySeed ?? DECIDED_TELEMETRY));
 }
 
 async function waitForSocket(socketPath, deadlineMs, deps) {

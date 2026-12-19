@@ -131,7 +131,9 @@ pub fn blocking_item(tab: &TabId, blocker: ReloadBlocker) -> MenuEntry {
         .enabled(blocker != ReloadBlocker::Unavailable);
     match blocker {
         ReloadBlocker::Unavailable => item,
-        ReloadBlocker::OffInSettings => item.msg(Msg::SettingsTo(SettingsDestination::content_blocking())),
+        ReloadBlocker::OffInSettings => {
+            item.msg(Msg::SettingsTo(SettingsDestination::content_blocking()))
+        }
         ReloadBlocker::On | ReloadBlocker::Off => item.msg(Msg::Site(SiteMsg::Answer(
             tab.clone(),
             SiteAnswer::SetBlocking(blocker == ReloadBlocker::Off),

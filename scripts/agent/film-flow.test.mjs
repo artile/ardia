@@ -45,6 +45,7 @@ const EXPECTED_SCENARIOS = [
   "sidebar",
   "sidebar-peek",
   "sidebar-outer-edge",
+  "ntp-whats-sent",
   "settings-updates",
   "settings-general",
   "split-view",
@@ -53,6 +54,17 @@ const EXPECTED_SCENARIOS = [
   "update-button",
   "media-marquee",
 ];
+
+test("only ntp-whats-sent seeds an undecided sharing choice so the New Tab ask shows", () => {
+  for (const name of EXPECTED_SCENARIOS) {
+    const telemetry = SCENARIOS[name].seed?.telemetry;
+    if (name === "ntp-whats-sent") {
+      assert.deepEqual(telemetry, { sharing: false, installId: null });
+    } else {
+      assert.equal(telemetry, undefined, name);
+    }
+  }
+});
 
 function makeShortFixtureHome() {
   const base = existsSync("/tmp") ? "/tmp" : tmpdir();

@@ -193,7 +193,9 @@ fn rows(c: &Chrome, ui: &SiteUi, tab: &Tab, data: &SitePanel) -> Vec<RowSpec> {
                 &tab.id,
                 SiteAnswer::SetBlocking(b.allowed),
             )])),
-            Some(_) => Some(Run::Msgs(closing(vec![Msg::SettingsTo(SettingsDestination::content_blocking())]))),
+            Some(_) => Some(Run::Msgs(closing(vec![Msg::SettingsTo(
+                SettingsDestination::content_blocking(),
+            )]))),
         },
     });
     if crate::content::developer_bar::DEVELOPER_BAR_IN_CORE
