@@ -11,6 +11,9 @@
     "balancedTopApps": true,
     "selectedTabGlow": "off",
     "showTabMenuButton": false,
-    "interfaceStyle": "classic"
+    "interfaceStyle": "classic",
+    "spacesFollowAppearance": false,
+    "showTabHoverMenu": false,
+    "searchSuggestions": true
   }
 }

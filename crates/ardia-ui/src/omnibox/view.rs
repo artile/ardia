@@ -311,7 +311,14 @@ pub fn suggestion_icon(c: &Chrome, s: &Suggestion, tint: Hsla) -> AnyElement {
                 c.p,
             )
         }
-        Suggestion::Search { .. } => glyph(Icon::Search, ROW_ICON),
+        Suggestion::Search { .. } => glyph(
+            Icon::Search,
+            if ardia_theme::theme_look::arc_style() {
+                arc_bar::ROW_ICON
+            } else {
+                ROW_ICON
+            },
+        ),
         Suggestion::Calc { .. } => glyph(Icon::EqualCircle, ROW_CALC_ICON),
         Suggestion::Action { icon: name, .. } => div()
             .flex_none()
@@ -385,7 +392,15 @@ fn leading_icon(c: &Chrome, variant: Variant, panel: Option<&CommandPanel>) -> A
                 c.p.text
             };
             slot.h(px(ICON_SLOT))
-                .child(icon(glyph, LEADING_ICON, tint))
+                .child(icon(
+                    glyph,
+                    if arc_bar::on(variant) {
+                        arc_bar::LEADING_ICON
+                    } else {
+                        LEADING_ICON
+                    },
+                    tint,
+                ))
                 .into_any_element()
         }
     }
