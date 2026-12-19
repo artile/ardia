@@ -201,11 +201,12 @@ export const SCENARIOS = Object.freeze({
       { type: "rpc", method: "input", params: { actions: [{ type: "move", x: 279, y: 723 }, { type: "down", x: 279, y: 723 }] }, label: "press-whats-sent" },
       { type: "wait", ms: 90, label: "hold-whats-sent" },
       { type: "rpc", method: "input", params: { actions: [{ type: "up", x: 279, y: 723 }] }, label: "release-whats-sent" },
-      { type: "wait", ms: 1800, label: "settle-settings" },
+      { type: "wait", ms: 4000, label: "settle-settings" },
     ],
     keyframes: [
-      { label: "opened", atSec: 0.5 },
-      { label: "settled", atSec: 1.6 },
+      { label: "opened", atSec: 0.1 },
+      { label: "lit", atSec: 0.9 },
+      { label: "settled", atSec: 2.5 },
     ],
   },
   "settings-updates": {
