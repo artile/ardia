@@ -194,3 +194,99 @@ pub(super) fn film_a_late_engine_reply_under_a_title_match() {
         .map(|tab| tab.url.clone());
     eprintln!("late-engine-reply: Enter opened {opened:?}");
 }
+
+pub(super) fn shoot_the_arc_command_bar() {
+    use ardia_state::windows::{CommandBarPlacementState, CommandBarState};
+    let parsed = ardia_theme::theme_file::parse_theme_file(
+        "arc.json",
+        include_str!("../../../../extras/themes/arc.json"),
+    );
+    assert!(parsed.problems.is_empty(), "{:?}", parsed.problems);
+    ardia_theme::theme_look::set_active_look(parsed.look);
+    ardia_theme::theme_file::set_base_theme(parsed.roles);
+    let mut shot = Shot::open(|host, window| {
+        titled_tabs(host, window, 5);
+        host.dispatch(Action::UpdateSettings {
+            patch: SettingsPatch::new()
+                .set("addressBar", "sidebar")
+                .set("commandBarPlacement", "centred")
+                .set(
+                    "customSiteSearches",
+                    serde_json::json!([
+                        {"id": "arc-c", "name": "Google AI", "keyword": "c",
+                         "url": "https://www.google.com/search?q=%s&udm=50", "brandColor": "#FBBC05"},
+                        {"id": "arc-c-uk", "name": "Гугл АІ", "keyword": "с",
+                         "url": "https://www.google.com/search?q=%s&udm=50", "brandColor": "#FBBC05"}
+                    ]),
+                ),
+            from_sync: false,
+        });
+    });
+    let name = "arc-command";
+    let open = |shot: &mut Shot| {
+        shot.act(Action::SetCommandBar {
+            window: shot.window.clone(),
+            state: CommandBarState {
+                open: true,
+                initial_text: String::new(),
+                new_tab: None,
+                placement: CommandBarPlacementState::Centred,
+            },
+        });
+        shot.settle();
+    };
+    let type_in = |shot: &mut Shot, keys: &'static str| {
+        shot.cx
+            .update_window(shot.handle, |_, window, cx| {
+                window.dispatch_keystroke(gpui::Keystroke::parse(keys).expect("a key"), cx);
+            })
+            .expect("the window is open");
+        shot.settle();
+    };
+    open(&mut shot);
+    shot.film_frame(name, 0, 1440, 900);
+    type_in(&mut shot, "c");
+    shot.film_frame(name, 1, 1440, 900);
+    assert!(
+        drawn(&mut shot, "arc-scope-offer").is_some(),
+        "Tab is offered"
+    );
+    type_in(&mut shot, "space");
+    assert!(
+        drawn(&mut shot, "arc-scope-pill").is_some(),
+        "a space enters"
+    );
+    for key in ["h", "e", "l", "l", "o"] {
+        type_in(&mut shot, key);
+    }
+    shot.film_frame(name, 2, 1440, 900);
+    for _ in 0..6 {
+        type_in(&mut shot, "backspace");
+    }
+    assert!(
+        drawn(&mut shot, "arc-scope-pill").is_none(),
+        "backspace leaves"
+    );
+    for _ in 0..3 {
+        type_in(&mut shot, "backspace");
+    }
+    type_in(&mut shot, "с");
+    type_in(&mut shot, "tab");
+    assert!(
+        drawn(&mut shot, "arc-scope-pill").is_some(),
+        "Tab enters the Cyrillic key"
+    );
+    type_in(&mut shot, "backspace");
+    type_in(&mut shot, "backspace");
+    for key in ["y", "o", "u", "tab", "c", "a", "t"] {
+        type_in(&mut shot, key);
+    }
+    assert!(
+        drawn(&mut shot, "arc-scope-pill").is_some(),
+        "Tab enters YouTube"
+    );
+    shot.film_frame(name, 3, 1440, 900);
+    eprintln!("{name}: panel {:?}", bounds_of(&mut shot, "command-panel"));
+    ardia_theme::theme_look::set_active_look(None);
+    ardia_theme::theme_file::set_base_theme(None);
+}

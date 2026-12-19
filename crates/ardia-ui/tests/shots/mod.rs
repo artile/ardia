@@ -280,6 +280,7 @@ pub fn main() {
     }
     let films: &[(&str, fn())] = &[
         ("arc-style", sidebar::shoot_the_arc_style_sidebar),
+        ("arc-command", command_bar::shoot_the_arc_command_bar),
         (
             "favicon-contrast",
             favicons::shoot_favicon_contrast_on_dark_and_tinted_sidebars,

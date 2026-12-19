@@ -28,7 +28,7 @@ use crate::omnibox::pulse::{
     FILL_DARK, FILL_LIGHT, REST, RING_DARK, RING_LIGHT, RING_WIDTH, RISE_MS, SETTLE_MS, pulse_ink,
     scope_brand_color,
 };
-use crate::omnibox::{CommandPanel, PanelKey, PanelMsg, other_open_tabs};
+use crate::omnibox::{CommandPanel, PanelKey, PanelMsg, arc_bar, other_open_tabs};
 use crate::popovers::context_menu::{MenuEntry, MenuItem, entries_menu, sections};
 use crate::primitives::controls::{IconButton, shadow, tooltip};
 use crate::primitives::favicon::{favicon_of, render_favicon};
@@ -139,6 +139,9 @@ fn native_glass(c: &Footer, group: SharedString, radius: f32, states: GlassState
 }
 
 pub fn field_font(variant: Variant) -> f32 {
+    if arc_bar::on(variant) {
+        return arc_bar::FIELD_FONT;
+    }
     match variant {
         Variant::Hero => font_hero(),
         Variant::Floating | Variant::Dropdown => font_title(),
@@ -162,6 +165,9 @@ pub fn field_style(look: &Look, variant: Variant) -> InputStyle {
 }
 
 pub fn field_row_height(variant: Variant, compact: bool) -> f32 {
+    if arc_bar::on(variant) {
+        return arc_bar::FIELD_ROW;
+    }
     match variant {
         Variant::Hero => HERO_ROW,
         Variant::Dropdown => DROPDOWN_ROW,
@@ -497,8 +503,23 @@ fn static_field(c: &Chrome, variant: Variant) -> AnyElement {
         .into_any_element()
 }
 
-fn row_title(c: &Chrome, s: &Suggestion) -> AnyElement {
+fn row_title(c: &Chrome, s: &Suggestion, arc: Option<(bool, arc_bar::Tone)>) -> AnyElement {
     let (title, accessory) = suggestion_labels(s);
+    let accessory = accessory.filter(|_| {
+        arc.is_none()
+            || !matches!(
+                s,
+                Suggestion::Page {
+                    tab_id: Some(_),
+                    ..
+                }
+            )
+    });
+    let (ink, quiet) = match arc {
+        Some((true, tone)) => (tone.ink, tone.ink.opacity(0.75)),
+        Some((false, _)) => (c.p.text.opacity(0.85), c.p.text_tertiary),
+        None => (c.p.text, c.p.text_secondary),
+    };
     div()
         .flex_shrink(1.)
         .min_w_0()
@@ -506,13 +527,14 @@ fn row_title(c: &Chrome, s: &Suggestion) -> AnyElement {
         .flex()
         .items_center()
         .whitespace_nowrap()
-        .text_size(px(font_title()))
+        .text_size(px(if arc.is_some() { 13.0 } else { font_title() }))
+        .when(arc.is_some(), |this| this.font_weight(FontWeight::SEMIBOLD))
         .child(
             div()
                 .flex_shrink(0.)
                 .max_w_full()
                 .truncate()
-                .text_color(c.p.text)
+                .text_color(ink)
                 .child(SharedString::from(title)),
         )
         .when_some(accessory, |this, accessory| {
@@ -521,7 +543,8 @@ fn row_title(c: &Chrome, s: &Suggestion) -> AnyElement {
                     .flex_shrink(1.)
                     .min_w_0()
                     .truncate()
-                    .text_color(c.p.text_secondary)
+                    .text_color(quiet)
+                    .when(arc.is_some(), |this| this.font_weight(FontWeight::MEDIUM))
                     .child(SharedString::from(format!(" — {accessory}"))),
             )
         })
@@ -535,8 +558,9 @@ fn suggestion_row(
     selected: bool,
     trailing: Option<String>,
     live: bool,
+    arc: Option<arc_bar::Tone>,
 ) -> AnyElement {
-    let hint = trailing.or_else(|| row_hint(s));
+    let hint = trailing.filter(|_| arc.is_none()).or_else(|| row_hint(s));
     let removable = live && removable_url(Some(s)).is_some();
     let group = SharedString::from(format!("suggestion-row-{index}"));
     let hover_fill = c.p.command_hover;
@@ -567,14 +591,25 @@ fn suggestion_row(
         .aria_selected(selected)
         .debug_selector(move || format!("suggestion-{index}"))
         .group(group.clone())
-        .h(px(ROW_HEIGHT))
+        .map(|this| {
+            if arc.is_some() {
+                this.h(px(arc_bar::ROW_HEIGHT))
+                    .rounded(px(arc_bar::ROW_RADIUS))
+                    .px(px(arc_bar::ROW_PAD_X))
+                    .gap(px(arc_bar::ROW_GAP))
+            } else {
+                this.h(px(ROW_HEIGHT))
+                    .rounded(px(ROW_RADIUS))
+                    .px(px(ROW_PAD_X))
+                    .gap(px(ROW_GAP))
+            }
+        })
         .my(px(ROW_GAP_Y))
-        .rounded(px(ROW_RADIUS))
-        .px(px(ROW_PAD_X))
-        .gap(px(ROW_GAP))
         .flex()
         .items_center()
-        .when(selected, |this| this.bg(selected_fill(c)))
+        .when(selected, |this| {
+            this.bg(arc.map_or_else(|| selected_fill(c), |tone| tone.fill))
+        })
         .when(!selected, |this| {
             this.hover(move |style| style.bg(hover_fill))
         })
@@ -583,9 +618,15 @@ fn suggestion_row(
                 pick.send(Msg::Panel(PanelMsg::Pick(index)), window, cx)
             })
         })
-        .child(suggestion_icon(c, s, c.p.text_secondary))
-        .child(row_title(c, s))
+        .child(suggestion_icon(
+            c,
+            s,
+            arc.filter(|_| selected)
+                .map_or(c.p.text_secondary, |tone| tone.ink),
+        ))
+        .child(row_title(c, s, arc.map(|tone| (selected, tone))))
         .child(div().flex_1())
+        .children(arc.and_then(|tone| arc_bar::switch_hint(c, s, selected, tone)))
         .when_some(parsed_hint, |this, (label, has_tab)| {
             this.child(
                 div()
@@ -648,10 +689,20 @@ fn suggestion_row(
 }
 
 pub fn list_below(variant: Variant) -> f32 {
-    if variant == Variant::Dropdown {
+    if arc_bar::on(variant) {
+        arc_bar::LIST_ABOVE + arc_bar::LIST_BELOW
+    } else if variant == Variant::Dropdown {
         DROPDOWN_LIST_BELOW
     } else {
         LIST_BELOW
+    }
+}
+
+pub fn row_pitch(variant: Variant) -> f32 {
+    if arc_bar::on(variant) {
+        arc_bar::ROW_HEIGHT + 2.0 * ROW_GAP_Y
+    } else {
+        ROW_PITCH
     }
 }
 
@@ -659,13 +710,14 @@ pub fn list_height(c: &Chrome, variant: Variant, rows: usize) -> f32 {
     if rows == 0 {
         0.0
     } else {
-        rows as f32 * snap(c, ROW_PITCH) + snap(c, list_below(variant))
+        rows as f32 * snap(c, row_pitch(variant)) + snap(c, list_below(variant))
     }
 }
 
 pub fn panel_height(c: &Chrome, variant: Variant, list: f32) -> f32 {
     let bottom = match variant {
         Variant::Dropdown => 0.0,
+        Variant::Floating if arc_bar::on(variant) => 0.0,
         Variant::Hero => {
             snap(c, BOTTOM_HERO_HEIGHT) + snap(c, BOTTOM_HERO_BELOW) + 2.0 * snap(c, HERO_INSET)
         }
@@ -680,6 +732,8 @@ fn suggestion_list(c: &Chrome, panel: &CommandPanel, variant: Variant) -> Option
         return None;
     }
     let dropdown = variant == Variant::Dropdown;
+    let arc = arc_bar::on(variant);
+    let tone = arc.then(|| arc_bar::tone(c, panel.scope.as_ref()));
     let selected = panel.selected_index();
     let trailing = panel.tab_scope_hint();
     let live = super::motion::live();
@@ -692,7 +746,7 @@ fn suggestion_list(c: &Chrome, panel: &CommandPanel, variant: Variant) -> Option
     if live && (panel.scroll.bounds().size.height - px(height)).abs() > gpui::px(0.01) {
         panel.scroll.scroll_to_item(selected);
     }
-    let slot = |row: AnyElement| div().flex_none().h(px(ROW_PITCH)).child(row);
+    let slot = |row: AnyElement| div().flex_none().h(px(row_pitch(variant))).child(row);
     let list = div()
         .id("command-suggestions")
         .debug_selector(|| "command-suggestions-viewport".into())
@@ -704,8 +758,17 @@ fn suggestion_list(c: &Chrome, panel: &CommandPanel, variant: Variant) -> Option
         .overflow_hidden()
         .when(live, |this| this.overflow_y_scroll())
         .track_scroll(&panel.scroll)
-        .px(px(if dropdown { DROPDOWN_LIST_X } else { LIST_X }))
-        .pb(px(list_below(variant)))
+        .px(px(if arc {
+            arc_bar::LIST_X
+        } else if dropdown {
+            DROPDOWN_LIST_X
+        } else {
+            LIST_X
+        }))
+        .when(arc, |this| {
+            this.pt(px(arc_bar::LIST_ABOVE)).pb(px(arc_bar::LIST_BELOW))
+        })
+        .when(!arc, |this| this.pb(px(list_below(variant))))
         .children(panel.result.items.iter().enumerate().map(|(index, s)| {
             let row = suggestion_row(
                 c,
@@ -714,6 +777,7 @@ fn suggestion_list(c: &Chrome, panel: &CommandPanel, variant: Variant) -> Option
                 index == selected,
                 (index == 0).then(|| trailing.clone()).flatten(),
                 live,
+                tone,
             );
             match rows_in {
                 Some((from, alpha)) if index >= from => slot(row).opacity(alpha),
@@ -722,7 +786,8 @@ fn suggestion_list(c: &Chrome, panel: &CommandPanel, variant: Variant) -> Option
         }))
         .when_some(look.as_ref(), |this, look| {
             this.children(look.rows_out.iter().enumerate().map(|(at, s)| {
-                slot(suggestion_row(c, shown + at, s, false, None, false)).opacity(look.out_alpha)
+                slot(suggestion_row(c, shown + at, s, false, None, false, tone))
+                    .opacity(look.out_alpha)
             }))
         });
     Some(list.into_any_element())
@@ -971,6 +1036,7 @@ fn body(c: &Chrome, variant: Variant, panel: Option<&CommandPanel>, width: f32) 
     let compact = c.state.settings.compact_toolbar;
     let hero = variant.hero();
     let dropdown = variant == Variant::Dropdown;
+    let arc = arc_bar::on(variant);
     let field = match panel {
         Some(panel) => div()
             .debug_selector(|| "command-field".into())
@@ -985,6 +1051,7 @@ fn body(c: &Chrome, variant: Variant, panel: Option<&CommandPanel>, width: f32) 
     let (left, right, gap) = match variant {
         Variant::Dropdown => (DROPDOWN_LEFT, DROPDOWN_RIGHT, DROPDOWN_GAP),
         Variant::Hero => (HERO_ICON_LEFT, FIELD_RIGHT, HERO_GAP),
+        _ if arc => (PANEL_ICON_LEFT, FIELD_RIGHT, arc_bar::FIELD_GAP),
         _ => (PANEL_ICON_LEFT, FIELD_RIGHT, PANEL_GAP),
     };
     let field_row = div()
@@ -996,8 +1063,18 @@ fn body(c: &Chrome, variant: Variant, panel: Option<&CommandPanel>, width: f32) 
         .pr(px(right))
         .gap(px(gap))
         .child(leading_icon(c, variant, panel))
-        .when_some(scope, |this, scope| this.child(scope_chip(c, scope, hero)))
+        .when_some(scope, |this, scope| {
+            this.child(if arc {
+                arc_bar::pill(c, scope)
+            } else {
+                scope_chip(c, scope, hero)
+            })
+        })
         .child(field)
+        .when_some(
+            panel.filter(|_| arc).and_then(CommandPanel::tab_scope_hint),
+            |this, hint| this.child(arc_bar::offer(c, &hint)),
+        )
         .when(
             dropdown
                 && c.window.kind != WindowKind::LittleArdia
@@ -1016,22 +1093,40 @@ fn body(c: &Chrome, variant: Variant, panel: Option<&CommandPanel>, width: f32) 
         })
         .when_some(
             panel.and_then(|p| suggestion_list(c, p, variant)),
-            |this, list| this.child(list),
+            |this, list| {
+                this.relative().child(list).when(arc, |this| {
+                    this.child(
+                        div()
+                            .absolute()
+                            .top_0()
+                            .left(px(arc_bar::DIVIDER_X))
+                            .right(px(arc_bar::DIVIDER_X))
+                            .h(px(0.5))
+                            .bg(c.p.text.opacity(0.1)),
+                    )
+                })
+            },
         )
-        .when(!dropdown, |this| {
+        .when(!dropdown && !arc, |this| {
             this.child(layout::footer(c, hero, width, panel))
         });
     div().flex().flex_col().child(field_row).child(rows)
 }
 
-fn surface(c: &Chrome, variant: Variant) -> gpui::Div {
-    let p = c.p;
-    let black = gpui::black();
-    let radius = if variant == Variant::Dropdown {
+fn panel_radius(variant: Variant) -> f32 {
+    if arc_bar::on(variant) {
+        arc_bar::RADIUS
+    } else if variant == Variant::Dropdown {
         DROPDOWN_RADIUS
     } else {
         HERO_RADIUS
-    };
+    }
+}
+
+fn surface(c: &Chrome, variant: Variant) -> gpui::Div {
+    let p = c.p;
+    let black = gpui::black();
+    let radius = panel_radius(variant);
     let base = div()
         .rounded(px(radius))
         .bg(p.ntp_bar)
@@ -1082,11 +1177,7 @@ pub fn hero_bar(c: &Chrome, bar: Rect, covered: bool) -> AnyElement {
 pub fn command_panel(c: &Chrome, panel: &CommandPanel) -> AnyElement {
     let variant = panel.variant;
     let frame = panel_frame(c, variant, panel.list_shown());
-    let radius = if variant == Variant::Dropdown {
-        DROPDOWN_RADIUS
-    } else {
-        HERO_RADIUS
-    };
+    let radius = panel_radius(variant);
     let keys = c.emit.clone();
     let tab_emit = c.emit.clone();
     let leave_emit = c.emit.clone();
@@ -1166,9 +1257,10 @@ pub fn command_panel(c: &Chrome, panel: &CommandPanel) -> AnyElement {
                         .ml(px(frame.left - clip.x))
                         .mt(px(frame.top - clip.y))
                 })
-                .when_some(panel.scope.as_ref(), |this, scope| {
-                    this.child(scope_pulse(c, scope, radius))
-                })
+                .when_some(
+                    panel.scope.as_ref().filter(|_| !arc_bar::on(variant)),
+                    |this, scope| this.child(scope_pulse(c, scope, radius)),
+                )
                 .child(body(c, variant, Some(panel), frame.width)),
         )
         .children(menu)

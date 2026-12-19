@@ -101,7 +101,11 @@ pub fn centred_bar_left(card: Rect, width: f32, window_width: f32) -> f32 {
 }
 
 pub fn centred_frame(card: Rect, window_width: f32) -> Frame {
-    let width = bar_width(card.w);
+    let width = if ardia_theme::theme_look::arc_style() {
+        super::arc_bar::WIDTH.min(card.w - 28.0)
+    } else {
+        bar_width(card.w)
+    };
     let left = centred_bar_left(card, width, window_width);
     let top = card.y + WINDOW_MARGIN.max((card.h * CENTRED_TOP_SHARE).round());
     Frame { left, top, width }

@@ -16,7 +16,14 @@
     "tabSelected": "#FFFFFF3D",
     "tabSelectedBorder": ["#FFFFFF00", "#FFFFFF00"],
     "pinnedResting": "#FFFFFF1A",
-    "pinnedRestingStroke": "#FFFFFF00"
+    "pinnedRestingStroke": "#FFFFFF00",
+    "ntpBarSolid": "#161616",
+    "ntpBarBorder": "#4A4A4A",
+    "commandBarSelected": "#4248CF",
+    "commandBarHover": "#FFFFFF12"
   },
-  "light": { "pinnedRestingStroke": "#00000000" }
+  "light": {
+    "pinnedRestingStroke": "#00000000",
+    "commandBarSelected": "#4248CF"
+  }
 }

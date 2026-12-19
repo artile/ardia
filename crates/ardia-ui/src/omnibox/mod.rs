@@ -1,3 +1,4 @@
+pub mod arc_bar;
 pub mod chosen;
 pub mod frame;
 pub mod hero;
@@ -425,6 +426,13 @@ impl CommandPanel {
 }
 
 pub fn placeholder(scope: Option<&SearchScope>, incognito: bool) -> String {
+    if ardia_theme::theme_look::arc_style() && !incognito {
+        return match scope {
+            Some(_) => "Search…",
+            None => "Search or Enter URL…",
+        }
+        .to_owned();
+    }
     match scope {
         Some(scope) => crate::i18n::tf("Search {name}", &[("name", scope.name.as_str())]),
         None if incognito => crate::i18n::t("Search privately or enter address").to_owned(),
@@ -872,7 +880,16 @@ impl CommandPanel {
                 providers: &keywords,
                 hosts_sorted: true,
             };
-            offered_site_search(&self.typed, &completion, &sources)
+            let offered = offered_site_search(&self.typed, &completion, &sources);
+            if ardia_theme::theme_look::arc_style()
+                && offered.as_ref().is_none_or(|scope| {
+                    scope.kind == ardia_state::omnibox::site_search::ScopeKind::History
+                })
+            {
+                arc_bar::offered_by_prefix(&self.typed, &sources).or(offered)
+            } else {
+                offered
+            }
         } else {
             None
         };
