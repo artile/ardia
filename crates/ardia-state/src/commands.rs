@@ -435,7 +435,7 @@ pub const COMMANDS: &[CommandSpec] = &[
         .page(),
     spec(Command::CopyUrl, "Copy URL")
         .symbol("link")
-        .keys(&["⌃⌘C", "⌥⌘C"])
+        .keys(&["⇧⌘C"])
         .page()
         .internal(),
     spec(Command::CopyUrlAsMarkdown, "Copy URL as Markdown")
@@ -579,7 +579,7 @@ pub const COMMANDS: &[CommandSpec] = &[
         .keys(&["⌥⌘J"])
         .page(),
     spec(Command::InspectElements, "Inspect Elements")
-        .keys(&["⌥⇧⌘I"])
+        .keys(&["⌥⌘C"])
         .page(),
     spec(Command::ViewSource, "View Source")
         .keys(&["⌥⌘U"])
@@ -593,10 +593,10 @@ pub const COMMANDS: &[CommandSpec] = &[
         .window()
         .page_in_little(),
     spec(Command::NextTab, "Next Tab")
-        .keys(&["⇧⌘↓", "⇧⌘]", "⌘}", "⌃⇟"])
+        .keys(&["⇧⌘]", "⌘}", "⌃⇟", "⌥⌘↓"])
         .window_off(),
     spec(Command::PreviousTab, "Previous Tab")
-        .keys(&["⇧⌘↑", "⇧⌘[", "⌘{", "⌃⇞", "⌥⌘↑"])
+        .keys(&["⇧⌘[", "⌘{", "⌃⇞", "⌥⌘↑"])
         .window_off(),
     spec(Command::SelectTab, "Select Tab")
         .window_off()
@@ -695,7 +695,7 @@ pub const COMMANDS: &[CommandSpec] = &[
         .keys(&["⇧⌘B"])
         .off_in_little(),
     spec(Command::NewTabInGroup, "New Tab in Group")
-        .keys(&["⌥⌘T"])
+        .keys(&["⌥⌘T", "⌃⌘C"])
         .window_off(),
     spec(Command::NewGroupWithTabs, "New Group with Tab")
         .symbol("folder.badge.plus")
@@ -729,7 +729,7 @@ pub const COMMANDS: &[CommandSpec] = &[
         .symbol("square.and.arrow.up")
         .keys(&["⌥⌘S"])
         .page(),
-    spec(Command::ReportProblem, "Report a Problem…"),
+    spec(Command::ReportProblem, "Report a Problem…").keys(&["⌥⇧⌘I"]),
     spec(Command::KeyboardShortcuts, "Keyboard Shortcuts").symbol("keyboard"),
     spec(Command::CopyDiagnostics, "Copy Diagnostics"),
     spec(Command::CopyLastFreeze, "Copy Last Freeze"),

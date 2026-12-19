@@ -429,13 +429,34 @@ fn platform_keys(id: &str, mac: &'static [&'static str], platform: Platform) -> 
 
 pub const PROFILE_SHORTCUTS: usize = 9;
 
+const ARC_KEYS: &[(&str, &[&str])] = &[
+    ("copyUrl", &["⌃⌘C", "⌥⌘C"]),
+    ("inspectElements", &["⌥⇧⌘I"]),
+    ("reportProblem", &[]),
+    ("newTabInGroup", &["⌥⌘T"]),
+    ("nextTab", &["⇧⌘↓", "⇧⌘]", "⌘}", "⌃⇟"]),
+    ("previousTab", &["⇧⌘↑", "⇧⌘[", "⌘{", "⌃⇞", "⌥⌘↑"]),
+    ("togglePinnedRow", &["⌘D"]),
+    ("bookmarkPage", &[]),
+    ("toggleAddressBar", &["⇧⌘D"]),
+    ("bookmarkAllTabs", &[]),
+    ("openSplitPaneBelow", &[]),
+];
+
+fn arc_keys(id: &str, platform: Platform) -> Option<Vec<Shortcut>> {
+    (platform.is_mac() && ardia_theme::theme_look::arc_style())
+        .then(|| ARC_KEYS.iter().find(|(command, _)| *command == id))
+        .flatten()
+        .map(|(_, keys)| parsed(keys))
+}
+
 pub fn default_sources(platform: Platform, profiles: &[ProfileId]) -> Vec<ShortcutSource> {
     let mut sources = Vec::with_capacity(COMMANDS.len() + profiles.len() * 2);
     for spec in COMMANDS {
         let id = spec.command.id();
         sources.push(ShortcutSource {
             id: id.to_owned(),
-            keys: platform_keys(id, spec.keys, platform),
+            keys: arc_keys(id, platform).unwrap_or_else(|| platform_keys(id, spec.keys, platform)),
             fixed: false,
         });
         for variant in spec.variants {
@@ -1007,18 +1028,40 @@ mod tests {
     }
 
     #[test]
+    fn the_arc_style_brings_arcs_keys_without_a_clash() {
+        use ardia_theme::theme_look::{ThemeLook, ThreadLook, set_thread_look};
+        set_thread_look(ThreadLook::from_override(Some(ThemeLook {
+            arc: true,
+            ..ThemeLook::default()
+        })));
+        let sources = default_sources(Platform::Mac, &[]);
+        set_thread_look(ThreadLook::Inherit);
+        let map = ShortcutMap::resolve(&sources, &IndexMap::new());
+        for (id, keys) in ARC_KEYS {
+            assert_eq!(map.bindings(id), parsed(keys), "{id}");
+            for key in parsed(keys) {
+                let holders: Vec<_> = sources
+                    .iter()
+                    .filter(|source| source.keys.contains(&key))
+                    .map(|source| source.id.as_str())
+                    .collect();
+                assert_eq!(holders, [*id], "{key:?}");
+            }
+        }
+        let stock = ShortcutMap::resolve(&default_sources(Platform::Mac, &[]), &IndexMap::new());
+        assert_eq!(stock.bindings("copyUrl"), [glyph("⇧⌘C")]);
+    }
+
+    #[test]
     fn an_override_takes_every_default_that_is_the_same_press() {
         let sources = default_sources(Platform::Mac, &[]);
         let mut overrides = IndexMap::new();
         set_override(&mut overrides, "downloads", Some(&glyph("⇧⌘[")));
         set_override(&mut overrides, "bookmarkPage", Some(&glyph("⇧⌘=")));
         let map = ShortcutMap::resolve(&sources, &overrides);
-        assert_eq!(
-            map.bindings("previousTab"),
-            &[glyph("⇧⌘↑"), glyph("⌃⇞"), glyph("⌥⌘↑")]
-        );
+        assert_eq!(map.bindings("previousTab"), &[glyph("⌃⇞"), glyph("⌥⌘↑")]);
         assert_eq!(map.bindings("zoomIn"), &[glyph("⌘=")]);
-        assert_eq!(map.bindings("nextTab")[..2], [glyph("⇧⌘↓"), glyph("⇧⌘]")]);
+        assert_eq!(map.bindings("nextTab")[..2], [glyph("⇧⌘]"), glyph("⌘}")]);
         assert_eq!(map.command_for(&glyph("⇧⌘[")), Some("downloads"));
         assert_eq!(
             map.command_for(&glyph("⌘{")),

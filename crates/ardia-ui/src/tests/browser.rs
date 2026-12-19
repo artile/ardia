@@ -605,7 +605,7 @@ fn copying_the_page_address_from_the_bar_teaches_the_copy_url_shortcut(cx: &mut 
     close_bar(&b, cx);
     let keys = crate::keybindings::hint(&b.state(), "copyUrl").expect("Copy URL has a shortcut");
     if Platform::current().is_mac() {
-        assert_eq!(keys, "⌃⌘C");
+        assert_eq!(keys, "⇧⌘C");
     }
     assert_eq!(
         shortcut_hints(&b),

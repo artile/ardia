@@ -14,11 +14,6 @@
     "interfaceStyle": "classic",
     "spacesFollowAppearance": false,
     "showTabHoverMenu": false,
-    "searchSuggestions": true,
-    "shortcuts": {
-      "togglePinnedRow": "cmd+d",
-      "toggleAddressBar": "cmd+shift+d",
-      "openSplitPaneBelow": ""
-    }
+    "searchSuggestions": true
   }
 }

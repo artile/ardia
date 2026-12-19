@@ -737,6 +737,7 @@ pub fn bind_defaults(cx: &mut App) {
 pub fn signature(state: &BrowserState) -> u64 {
     let mut hasher = DefaultHasher::new();
     1u8.hash(&mut hasher);
+    ardia_theme::theme_look::arc_style().hash(&mut hasher);
     if let Some(shortcuts) = state.settings.get("shortcuts") {
         shortcuts.to_string().hash(&mut hasher);
     }
@@ -985,6 +986,7 @@ fn with_hint_map<R>(state: &BrowserState, read: impl FnOnce(&ShortcutMap, Platfo
 fn hint_key(state: &BrowserState, platform: Platform) -> u64 {
     let mut hasher = DefaultHasher::new();
     platform.hash(&mut hasher);
+    ardia_theme::theme_look::arc_style().hash(&mut hasher);
     for (command, keys) in &state.settings.shortcuts {
         command.hash(&mut hasher);
         keys.hash(&mut hasher);
