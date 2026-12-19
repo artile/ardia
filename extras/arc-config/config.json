@@ -1,0 +1,16 @@
+{
+  "$schema": "./config.schema.json",
+  "theme": "arc",
+  "settings": {
+    "tabLayout": "sidebar",
+    "addressBar": "sidebar",
+    "newTabButtonPosition": "top",
+    "newTabPosition": "top",
+    "newTabOpens": "commandBar",
+    "commandBarPlacement": "centred",
+    "balancedTopApps": true,
+    "selectedTabGlow": "off",
+    "showTabMenuButton": false,
+    "interfaceStyle": "classic"
+  }
+}
