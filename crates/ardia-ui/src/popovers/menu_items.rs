@@ -1733,17 +1733,35 @@ pub fn profile_menu(state: &BrowserState, window: &BrowserWindow) -> Vec<MenuEnt
     out
 }
 
+/// The «Агенти» cell of the profile switcher opens this list: one row per
+/// agent profile, ticked on the one this window shows.
+pub fn agent_profile_items(state: &BrowserState, window: &BrowserWindow) -> Vec<MenuEntry> {
+    let agents = crate::sidebar::footer::agent_profiles(state);
+    let mut out = vec![MenuEntry::Header(SharedString::from(
+        crate::sidebar::footer::AGENTS_GROUP_NAME,
+    ))];
+    out.extend(profile_switch_items_of(state, window, &agents, false));
+    out
+}
+
 pub fn profile_switch_items(
     state: &BrowserState,
     window: &BrowserWindow,
     new_window_alternates: bool,
 ) -> Vec<MenuEntry> {
+    profile_switch_items_of(state, window, &state.profile_order, new_window_alternates)
+}
+
+fn profile_switch_items_of(
+    state: &BrowserState,
+    window: &BrowserWindow,
+    ids: &[ardia_state::ProfileId],
+    new_window_alternates: bool,
+) -> Vec<MenuEntry> {
     if window.kind == WindowKind::Incognito {
         return Vec::new();
     }
-    state
-        .profile_order
-        .iter()
+    ids.iter()
         .filter_map(|id| state.profile(id.as_str()).map(|p| (id, p)))
         .map(|(id, profile)| {
             let swatch = Some(hsla(ardia_theme::profile_accent(profile.look())));

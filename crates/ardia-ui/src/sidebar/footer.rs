@@ -215,6 +215,104 @@ pub fn moved_order(ids: &[ProfileId], from: usize, to: usize) -> Vec<ProfileId> 
     out
 }
 
+pub const AGENTS_GROUP_ICON: &str = "\u{1F916}";
+pub const AGENTS_GROUP_NAME: &str = "Агенти";
+pub const AGENTS_GROUP_KEY: &str = "agents-group";
+
+pub fn agents_group_id() -> ProfileId {
+    ProfileId::new(AGENTS_GROUP_KEY)
+}
+
+/// A profile whose name starts with `p-` (one per agent, e.g. `p-mal`) or the
+/// `Агенти` profile itself goes into the one «Агенти» cell of the switcher.
+/// The name is the only sign: the state keeps no group field, so
+/// `profiles.list` and every other API still see each profile.
+pub fn is_agent_profile(name: &str) -> bool {
+    let name = name.trim();
+    name.starts_with("p-") || name == AGENTS_GROUP_NAME
+}
+
+/// One cell of the profile switcher. Indexes point into the full
+/// `profile_order`, so clicks and swipes land on the right profile.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum StripSlot {
+    Profile(usize),
+    Agents(Vec<usize>),
+}
+
+impl StripSlot {
+    pub fn holds(&self, index: usize) -> bool {
+        match self {
+            StripSlot::Profile(i) => *i == index,
+            StripSlot::Agents(members) => members.contains(&index),
+        }
+    }
+}
+
+/// Folds the agent profiles into one slot at the place of the first one.
+/// With fewer than two agent profiles there is nothing to fold.
+pub fn strip_slots(names: &[&str]) -> Vec<StripSlot> {
+    let members: Vec<usize> = names
+        .iter()
+        .enumerate()
+        .filter(|(_, name)| is_agent_profile(name))
+        .map(|(i, _)| i)
+        .collect();
+    if members.len() < 2 {
+        return (0..names.len()).map(StripSlot::Profile).collect();
+    }
+    let first = members[0];
+    (0..names.len())
+        .filter_map(|i| {
+            if i == first {
+                Some(StripSlot::Agents(members.clone()))
+            } else if members.contains(&i) {
+                None
+            } else {
+                Some(StripSlot::Profile(i))
+            }
+        })
+        .collect()
+}
+
+pub fn strip_slots_of(state: &ardia_state::BrowserState) -> Vec<StripSlot> {
+    let names: Vec<&str> = state
+        .profile_order
+        .iter()
+        .map(|id| state.profile(id.as_str()).map_or("", |p| p.name.as_str()))
+        .collect();
+    strip_slots(&names)
+}
+
+pub fn agent_profiles(state: &ardia_state::BrowserState) -> Vec<ProfileId> {
+    strip_slots_of(state)
+        .into_iter()
+        .find_map(|slot| match slot {
+            StripSlot::Agents(members) => Some(members),
+            StripSlot::Profile(_) => None,
+        })
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(|i| state.profile_order.get(i).cloned())
+        .collect()
+}
+
+/// Turns a reordered list of switcher cells back into a full profile order:
+/// the «Агенти» cell gives back its profiles in their own order.
+pub fn expanded_order(cells: &[ProfileId], agents: &[ProfileId]) -> Vec<ProfileId> {
+    let group = agents_group_id();
+    cells
+        .iter()
+        .flat_map(|id| {
+            if *id == group {
+                agents.to_vec()
+            } else {
+                vec![id.clone()]
+            }
+        })
+        .collect()
+}
+
 #[derive(Clone, Debug)]
 struct Reorder {
     id: ProfileId,
@@ -368,14 +466,14 @@ pub fn dots_shown(c: &Chrome) -> bool {
     c.state.settings.show_profile_dots
         && !crate::sidebar::header::minimal_parts_hidden(c)
         && !ardia_theme::theme_look::hides("profile")
-        && c.state.profile_order.len() > 1
+        && strip_slots_of(c.state).len() > 1
         && c.window.kind != WindowKind::Incognito
 }
 
 pub fn footer_update_fit(c: &Chrome) -> crate::sidebar::update_button::Fit {
     use crate::sidebar::update_button::Fit;
     let dots = if dots_shown(c) {
-        c.state.profile_order.len() as f32 * switcher_cell(false)
+        strip_slots_of(c.state).len() as f32 * switcher_cell(false)
     } else {
         0.0
     };
@@ -410,18 +508,30 @@ fn dots(c: &Chrome, side_room: f32, position: f32) -> AnyElement {
     let p = *c.p;
     let window_id = c.window.id.clone();
     let key = window_id.as_str().to_owned();
-    let ids = c.state.profile_order.clone();
-    let width = c.layout.sidebar_width;
-    let saved: Vec<Option<String>> = ids
+    let order = c.state.profile_order.clone();
+    let slots = strip_slots_of(c.state);
+    let agents = agent_profiles(c.state);
+    let ids: Vec<ProfileId> = slots
         .iter()
-        .map(|id| {
-            c.state
-                .profile(id.as_str())
-                .and_then(|profile| profile.switcher_icon().map(str::to_owned))
+        .map(|slot| match slot {
+            StripSlot::Profile(i) => order[*i].clone(),
+            StripSlot::Agents(_) => agents_group_id(),
+        })
+        .collect();
+    let width = c.layout.sidebar_width;
+    let saved: Vec<Option<String>> = slots
+        .iter()
+        .map(|slot| match slot {
+            StripSlot::Profile(i) => c
+                .state
+                .profile(order[*i].as_str())
+                .and_then(|profile| profile.switcher_icon().map(str::to_owned)),
+            StripSlot::Agents(_) => Some(AGENTS_GROUP_ICON.to_owned()),
         })
         .collect();
     let pixel = 1.0 / crate::scale::current();
-    let active = ids.iter().position(|id| *id == c.window.profile_id);
+    let active_full = order.iter().position(|id| *id == c.window.profile_id);
+    let active = active_full.and_then(|full| slots.iter().position(|slot| slot.holds(full)));
     let icons = switcher_icons(saved, active, width - 2.0 * side_room, pixel);
     let Some(widths) = fitted_cells(&icons, dots_row_room(width, side_room), pixel) else {
         with_footer(&key, |s| s.reorder = None);
@@ -466,6 +576,7 @@ fn dots(c: &Chrome, side_room: f32, position: f32) -> AnyElement {
         let emit = c.emit.clone();
         let key = key.clone();
         let ids = ids.clone();
+        let agents = agents.clone();
         let widths = widths.clone();
         move |window: &mut gpui::Window, cx: &mut gpui::App| {
             let done = with_footer(&key, |s| s.reorder.take());
@@ -482,7 +593,7 @@ fn dots(c: &Chrome, side_room: f32, position: f32) -> AnyElement {
                 ardia_telemetry::counts::count("profile_dot_reorders");
                 emit.send(
                     Msg::Store(Action::ReorderProfiles {
-                        order: moved_order(&ids, from, to),
+                        order: expanded_order(&moved_order(&ids, from, to), &agents),
                     }),
                     window,
                     cx,
@@ -520,7 +631,19 @@ fn dots(c: &Chrome, side_room: f32, position: f32) -> AnyElement {
         }
     };
     let cells = ids.iter().enumerate().filter_map(|(index, id)| {
-        let profile = c.state.profile(id.as_str())?;
+        let slot = slots.get(index)?;
+        let group = matches!(slot, StripSlot::Agents(_));
+        let full = match slot {
+            StripSlot::Profile(i) => *i,
+            StripSlot::Agents(members) => active_full
+                .filter(|a| members.contains(a))
+                .unwrap_or(members[0]),
+        };
+        let name = if group {
+            SharedString::from(AGENTS_GROUP_NAME)
+        } else {
+            SharedString::from(c.state.profile(id.as_str())?.name.clone())
+        };
         let icon = icons.get(index).cloned().flatten();
         let levels = switcher_levels(icon.is_some());
         let is_hovered = hovered.as_ref().is_some_and(|(h, _)| h == id);
@@ -529,9 +652,14 @@ fn dots(c: &Chrome, side_room: f32, position: f32) -> AnyElement {
         } else {
             levels.idle
         };
-        let opacity = levels.at(index as f32 - position, rest);
+        let opacity = match slot {
+            StripSlot::Profile(i) => levels.at(*i as f32 - position, rest),
+            StripSlot::Agents(members) => members
+                .iter()
+                .map(|m| levels.at(*m as f32 - position, rest))
+                .fold(rest, f32::max),
+        };
         let cell = widths.get(index).copied().unwrap_or(0.0);
-        let name = SharedString::from(profile.name.clone());
         let lifted = reorder.as_ref().is_some_and(|r| r.started && r.id == *id);
         let pressed_here = reorder.as_ref().is_some_and(|r| !r.started && r.id == *id);
         let held = crate::sidebar::drag_profiles::holding(&key, id);
@@ -539,7 +667,7 @@ fn dots(c: &Chrome, side_room: f32, position: f32) -> AnyElement {
             window: window_id.clone(),
             profile: id.clone(),
             shown: c.window.profile_id.clone(),
-            index,
+            index: full,
             emit: c.emit.clone(),
             host: std::sync::Arc::clone(c.host),
         };
@@ -602,25 +730,30 @@ fn dots(c: &Chrome, side_room: f32, position: f32) -> AnyElement {
                     window.refresh();
                 })
                 .on_drag(DotPayload, |_, _, _, cx| cx.new(|_| EmptyDrag))
-                .on_drag_move::<crate::window::chrome::TabDrag>(move |event, window, cx| {
-                    dot_target.moved(event.bounds, event.event.position, window, cx)
-                })
-                .on_drop(move |drag: &crate::window::chrome::TabDrag, window, cx| {
-                    dot_drop.dropped(drag, window, cx)
+                .when(!group, |this| {
+                    this.on_drag_move::<crate::window::chrome::TabDrag>(move |event, window, cx| {
+                        dot_target.moved(event.bounds, event.event.position, window, cx)
+                    })
+                    .on_drop(
+                        move |drag: &crate::window::chrome::TabDrag, window, cx| {
+                            dot_drop.dropped(drag, window, cx)
+                        },
+                    )
                 })
                 .on_mouse_down(MouseButton::Right, {
                     let emit = c.emit.clone();
                     let id = id.clone();
                     move |event, window, cx| {
                         cx.stop_propagation();
-                        emit.send(
-                            Msg::Menu(Some((MenuTarget::ProfileItem(id.clone()), event.position))),
-                            window,
-                            cx,
-                        );
+                        let target = if group {
+                            MenuTarget::AgentProfiles
+                        } else {
+                            MenuTarget::ProfileItem(id.clone())
+                        };
+                        emit.send(Msg::Menu(Some((target, event.position))), window, cx);
                     }
                 })
-                .on_click(move |_, window, cx| {
+                .on_click(move |event, window, cx| {
                     let started = with_footer(&click_key, |s| {
                         s.pressed = Some(click_id.clone());
                         s.reorder.take().is_some_and(|r| r.started)
@@ -628,12 +761,21 @@ fn dots(c: &Chrome, side_room: f32, position: f32) -> AnyElement {
                     if started {
                         return;
                     }
+                    if group {
+                        with_footer(&click_key, |s| s.pressed = None);
+                        emit.send(
+                            Msg::Menu(Some((MenuTarget::AgentProfiles, event.position()))),
+                            window,
+                            cx,
+                        );
+                        return;
+                    }
                     crate::press_telemetry::note_switcher_press(
                         window_for_click.as_str(),
                         click_id.as_str(),
                         has_icon,
                     );
-                    page_to_profile(&window_for_click, &click_id, index, &emit, window, cx);
+                    page_to_profile(&window_for_click, &click_id, full, &emit, window, cx);
                 })
                 .when(show_tip, |this| {
                     this.child(tooltip_above(c, name.clone(), cell, tip_key))
